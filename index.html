@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#111a18">
-<title>STRIKEPOINT 2.0.2 — Babylon Edition</title>
+<title>STRIKEPOINT 2.0.4 — Babylon Edition</title>
 <style>
 :root{--bg:#101916;--panel:#17231f;--line:#53695c;--gold:#d8a85b;--mint:#9ad5b0;--text:#edf1e8;--muted:#aab8ad}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1110;color:var(--text);font-family:Inter,Arial,sans-serif;touch-action:none}
@@ -88,6 +88,7 @@ const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil
 const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 let scene,camera,player,weaponRoot,weaponMeshes=[],bots=[],walls=[],keys={},started=false,paused=true,buyOpen=false;
 let team='CT',quality='high',hp=100,clip=30,reserve=90,selected='AK-47',lastShot=0,lastBotTick=0,moveVec={x:0,y:0},lookTouch=null,stickPointer=null,fireHeld=false;
+console.info('[STRIKEPOINT BUILD 2.0.4] deploy-check');
 const $=id=>document.getElementById(id);
 function showRuntimeError(err){const box=$('runtimeError');if(box){box.style.display='block';box.textContent='ОШИБКА 3D-СЦЕНЫ: '+(err&&err.message?err.message:String(err))+'\nОткрой консоль браузера (F12) для подробностей.';}console.error(err);}
 window.addEventListener('error',e=>showRuntimeError(e.error||e.message));
