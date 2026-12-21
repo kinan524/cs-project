@@ -8,7 +8,7 @@
 <style>
 :root{--bg:#101916;--panel:#17231f;--line:#53695c;--gold:#d8a85b;--mint:#9ad5b0;--text:#edf1e8;--muted:#aab8ad}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1110;color:var(--text);font-family:Inter,Arial,sans-serif;touch-action:none}
-#renderCanvas{position:fixed;inset:0;width:100%;height:100%;outline:0;display:block}
+#renderCanvas{position:fixed;inset:0;width:100%;height:100%;outline:0;display:block;z-index:0;background:#73868a} #menu,#buy,#pause{z-index:10}
 #menu,#buy,#pause{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(110deg,rgba(5,12,10,.88),rgba(7,15,13,.64)),radial-gradient(circle at 75% 30%,#52664e 0,#17231e 48%,#080d0c 100%);z-index:10}
 .panel{width:min(560px,92vw);max-height:92dvh;overflow:auto;background:rgba(15,25,21,.94);border:1px solid #627968;border-radius:18px;padding:26px;box-shadow:0 24px 80px #000a}
 .kicker{font-size:10px;letter-spacing:3px;color:var(--mint);font-weight:800}.logo{font-size:clamp(38px,8vw,64px);font-weight:1000;letter-spacing:-3px;margin:12px 0}.logo span{color:var(--gold)}
@@ -54,11 +54,12 @@ button{font:inherit}.primary{width:100%;padding:15px;border:0;border-radius:10px
   <div class="choices"><button class="choice active" data-team="CT"><b>🔵 COUNTER-TERRORISTS</b><small>Защита объектов</small></button><button class="choice" data-team="T"><b>🔴 TERRORISTS</b><small>Атака объектов</small></button></div>
   <div class="section">ГРАФИКА</div>
   <div class="choices"><button class="choice active" data-quality="high"><b>ВЫСОКАЯ</b><small>ПК / мощные устройства</small></button><button class="choice" data-quality="mobile"><b>МОБИЛЬНАЯ</b><small>Экономия батареи</small></button></div>
-  <button class="primary" id="start">НАЧАТЬ МАТЧ</button>
+  <button class="primary" id="start">НАЧАТЬ МАТЧ</button><button class="secondary" id="musicToggle" style="width:100%;margin-top:9px">♫ ВКЛЮЧИТЬ МУЗЫКУ МЕНЮ</button>
   <p class="sub">ПК: WASD — движение · мышь — обзор · ЛКМ — огонь · R — перезарядка · B — арсенал · Esc — пауза. Телефон: левый джойстик — движение, свайп справа — обзор.</p>
  </div>
 </div>
 
+<div id="runtimeError" style="display:none;position:fixed;z-index:99;inset:auto 12px 12px 12px;background:#401d1d;color:#fff;border:1px solid #ff8b76;border-radius:10px;padding:12px;font:13px/1.45 Arial;white-space:pre-wrap"></div>
 <div id="buy"><div class="panel">
  <div class="kicker">STRIKEPOINT ARMORY</div><h2 style="margin:8px 0">АРСЕНАЛ</h2><p class="sub">Выбери оружие. Характеристики демонстрационные и будут балансироваться.</p>
  <div class="weapon-grid" id="weaponGrid"></div>
@@ -88,6 +89,10 @@ const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 let scene,camera,player,weaponRoot,weaponMeshes=[],bots=[],walls=[],keys={},started=false,paused=true,buyOpen=false;
 let team='CT',quality='high',hp=100,clip=30,reserve=90,selected='AK-47',lastShot=0,lastBotTick=0,moveVec={x:0,y:0},lookTouch=null,stickPointer=null,fireHeld=false;
 const $=id=>document.getElementById(id);
+function showRuntimeError(err){const box=$('runtimeError');if(box){box.style.display='block';box.textContent='ОШИБКА 3D-СЦЕНЫ: '+(err&&err.message?err.message:String(err))+'\nОткрой консоль браузера (F12) для подробностей.';}console.error(err);}
+window.addEventListener('error',e=>showRuntimeError(e.error||e.message));
+window.addEventListener('unhandledrejection',e=>showRuntimeError(e.reason||e));
+
 const weaponData=[
  {name:'AK-47',price:'$2700',damage:34,rate:105,ammo:30,range:'Средняя отдача',type:'Автомат'},
  {name:'M4A1-S',price:'$2900',damage:31,rate:95,ammo:25,range:'Низкая отдача',type:'Автомат'},
@@ -102,7 +107,7 @@ function mat(name,color,rough=1){const m=new BABYLON.StandardMaterial(name,scene
 function box(name,x,y,z,w,h,d,m,collide=true){const o=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=collide;o.receiveShadows=true;walls.push(o);return o}
 function cylinder(name,x,y,z,diam,height,m){const o=BABYLON.MeshBuilder.CreateCylinder(name,{diameter:diam,height,tessellation:16},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=true;walls.push(o);return o}
 function createScene(){
- scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.48,.58,.59,1);scene.collisionsEnabled=true;scene.autoClear=true;
+ scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.48,.58,.59,1);scene.collisionsEnabled=true;scene.autoClear=true;scene.autoClearDepthAndStencil=true;
  const mobile=quality==='mobile'||(isTouch&&quality!=='high');
  const light=new BABYLON.HemisphericLight('ambient',new BABYLON.Vector3(0,1,0),scene);light.intensity=mobile?.75:.9;
  const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(20,30,-15);sun.intensity=mobile?.8:1.25;
@@ -134,8 +139,9 @@ function createScene(){
  // sightline blockers and low cover
  for(const [x,z] of [[-9,12],[6,-13],[-24,7],[11,1]])box('stone cover',x,.8,z,2.4,1.6,1.1,stone2);
  // player spawn
- camera=new BABYLON.UniversalCamera('FPS camera',new BABYLON.Vector3(team==='CT'?18: -20,1.7,team==='CT'?-21:21),scene);
- scene.activeCamera=camera;
+ camera=new BABYLON.UniversalCamera('FPS camera',new BABYLON.Vector3(team==='CT'?18:-20,1.7,team==='CT'?-21:21),scene);
+ camera.rotation.set(0,team==='CT'?0:Math.PI,0);
+ scene.activeCamera=camera; scene.activeCameras=null; camera.fov=1.05;
  camera.minZ=.08;camera.fov=1.05;camera.speed=.23;camera.inertia=.12;camera.angularSensibility=3500;camera.applyGravity=true;camera.ellipsoid=new BABYLON.Vector3(.36,.85,.36);camera.checkCollisions=true;camera.attachControl(canvas,true);try{camera.inputs.removeByType('FreeCameraKeyboardMoveInput')}catch(e){}
  scene.gravity=new BABYLON.Vector3(0,-.22,0);scene.collisionsEnabled=true;
  makeWeapon();
@@ -207,10 +213,34 @@ function reload(){if(clip>=30||reserve<=0)return;const need=30-clip,take=Math.mi
 function updateHud(){$('hp').textContent=hp;$('hpbar').style.width=hp+'%';$('clip').textContent=clip;$('reserve').textContent=reserve;$('ammo').querySelector('small').innerHTML=' / '+reserve+'<br>'+selected}
 function openBuy(){if(!started||paused)return;buyOpen=true;$('buy').style.display='flex';}
 function closeBuy(){buyOpen=false;$('buy').style.display='none';}
+
+// Original synthesized ambient menu music. Browsers require a user gesture before audio can start.
+let musicCtx=null,musicNodes=[],musicOn=false,musicTimer=null;
+function startMenuMusic(){
+ if(musicOn)return;
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ try{
+  musicCtx=musicCtx||new AC();musicCtx.resume();musicOn=true;
+  const master=musicCtx.createGain();master.gain.value=.0001;master.connect(musicCtx.destination);master.gain.setTargetAtTime(.12,musicCtx.currentTime,.8);musicNodes.push(master);
+  const filter=musicCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=520;filter.connect(master);
+  [55,82.41,110].forEach((freq,i)=>{const osc=musicCtx.createOscillator(),gain=musicCtx.createGain();osc.type=i===1?'triangle':'sine';osc.frequency.value=freq;gain.gain.value=[.22,.10,.06][i];osc.connect(gain);gain.connect(filter);osc.start();musicNodes.push(osc,gain)});
+  const shimmer=musicCtx.createOscillator(),sg=musicCtx.createGain();shimmer.type='sine';shimmer.frequency.value=164.81;sg.gain.value=.018;shimmer.connect(sg);sg.connect(master);shimmer.start();musicNodes.push(shimmer,sg);
+  $('musicToggle').textContent='♫ ВЫКЛЮЧИТЬ МУЗЫКУ МЕНЮ';
+ }catch(e){console.warn('Audio unavailable',e);musicOn=false;}
+}
+function stopMenuMusic(){if(!musicOn)return;musicOn=false;try{const master=musicNodes.find(n=>n&&n.gain&&n.gain.value!==undefined);if(master)master.gain.setTargetAtTime(.0001,musicCtx.currentTime,.25);setTimeout(()=>{musicNodes.forEach(n=>{try{if(n.stop)n.stop();if(n.disconnect)n.disconnect()}catch(e){}});musicNodes=[];},1100);}catch(e){}$('musicToggle').textContent='♫ ВКЛЮЧИТЬ МУЗЫКУ МЕНЮ';}
+$('musicToggle').addEventListener('click',()=>musicOn?stopMenuMusic():startMenuMusic());
+
 function startGame(){
- team=document.querySelector('[data-team].active')?.dataset.team||'CT';quality=document.querySelector('[data-quality].active')?.dataset.quality||'high';engine.setHardwareScalingLevel(quality==='mobile'?1.5:1);
- $('menu').style.display='none';$('hud').style.display='block';$('mobile').style.display=isTouch?'block':'none';$('pause').style.display='none';started=true;paused=false;createScene();updateHud();
- if(!isTouch&&canvas.requestPointerLock)canvas.requestPointerLock();
+ try{
+  stopMenuMusic();
+  team=document.querySelector('[data-team].active')?.dataset.team||'CT';quality=document.querySelector('[data-quality].active')?.dataset.quality||'high';engine.setHardwareScalingLevel(quality==='mobile'?1.5:1);
+  $('runtimeError').style.display='none';$('menu').style.display='none';$('hud').style.display='block';$('mobile').style.display=isTouch?'block':'none';$('pause').style.display='none';started=true;paused=false;
+  createScene();
+  if(!scene||!camera)throw new Error('Не удалось создать игровую сцену или камеру');
+  scene.activeCamera=camera;camera.getViewMatrix(true);updateHud();
+  if(!isTouch&&canvas.requestPointerLock)canvas.requestPointerLock();
+ }catch(err){started=false;paused=true;$('hud').style.display='none';$('menu').style.display='flex';showRuntimeError(err);}
 }
 function pauseGame(){if(!started)return;paused=true;$('pause').style.display='flex';if(document.pointerLockElement)document.exitPointerLock()}
 function resumeGame(){paused=false;$('pause').style.display='none';if(!isTouch&&canvas.requestPointerLock)canvas.requestPointerLock()}
@@ -231,16 +261,19 @@ let lookId=null,lastLook=null;canvas.addEventListener('pointerdown',e=>{if(isTou
 canvas.addEventListener('pointermove',e=>{if(isTouch&&e.pointerId===lookId&&lastLook&&camera&&!paused&&!buyOpen){camera.rotation.y+=(e.clientX-lastLook.x)*.006;camera.rotation.x+=(e.clientY-lastLook.y)*.006;camera.rotation.x=Math.max(-1.4,Math.min(1.4,camera.rotation.x));lastLook={x:e.clientX,y:e.clientY}}});
 canvas.addEventListener('pointerup',e=>{if(e.pointerId===lookId){lookId=null;lastLook=null}});
 engine.runRenderLoop(()=>{
- if(scene){
-  if(!scene.activeCamera && camera) scene.activeCamera=camera;
-  if(!paused&&!buyOpen&&started){
-   const f=(keys['KeyW']?1:0)-(keys['KeyS']?1:0)-moveVec.y;
-   const s=(keys['KeyD']?1:0)-(keys['KeyA']?1:0)+moveVec.x;
-   camera.cameraDirection.x+=s*.018;
-   camera.cameraDirection.z+=f*.018;
+ try{
+  if(scene){
+   if(!scene.activeCamera && camera) scene.activeCamera=camera;
+   if(!paused&&!buyOpen&&started&&camera){
+    const f=(keys['KeyW']?1:0)-(keys['KeyS']?1:0)-moveVec.y;
+    const side=(keys['KeyD']?1:0)-(keys['KeyA']?1:0)+moveVec.x;
+    const yaw=camera.rotation.y;
+    camera.cameraDirection.x+=(Math.sin(yaw)*f+Math.cos(yaw)*side)*.018;
+    camera.cameraDirection.z+=(Math.cos(yaw)*f-Math.sin(yaw)*side)*.018;
+   }
+   if(scene.activeCamera)scene.render();
   }
-  scene.render();
- }
+ }catch(err){showRuntimeError(err);}
 });
 window.addEventListener('resize',()=>engine.resize());
 buildArmory();
