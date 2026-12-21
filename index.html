@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#111a18">
-<title>STRIKEPOINT 2.0.4 — Babylon Edition</title>
+<title>STRIKEPOINT 2.0.5 — Babylon Edition</title>
 <style>
 :root{--bg:#101916;--panel:#17231f;--line:#53695c;--gold:#d8a85b;--mint:#9ad5b0;--text:#edf1e8;--muted:#aab8ad}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1110;color:var(--text);font-family:Inter,Arial,sans-serif;touch-action:none}
@@ -83,12 +83,22 @@ button{font:inherit}.primary{width:100%;padding:15px;border:0;border-radius:10px
 <script>
 (()=> {
 if(!window.BABYLON){document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#101916;color:white;padding:24px;text-align:center;font:16px Arial">Не удалось загрузить Babylon.js. Проверь подключение к интернету или CDN.</div>');return;}
+// Babylon compatibility: Node/AbstractMesh asks its Scene for getUniqueId().
+if(BABYLON.Scene && BABYLON.Scene.prototype && typeof BABYLON.Scene.prototype.getUniqueId!=='function'){
+  let __babylonSceneUid=100000;
+  Object.defineProperty(BABYLON.Scene.prototype,'getUniqueId',{
+    configurable:true,
+    writable:true,
+    value:function(){ return ++__babylonSceneUid; }
+  });
+}
+
 const canvas=document.getElementById('renderCanvas');
 const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true});
 const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 let scene,camera,player,weaponRoot,weaponMeshes=[],bots=[],walls=[],keys={},started=false,paused=true,buyOpen=false;
 let team='CT',quality='high',hp=100,clip=30,reserve=90,selected='AK-47',lastShot=0,lastBotTick=0,moveVec={x:0,y:0},lookTouch=null,stickPointer=null,fireHeld=false;
-console.info('[STRIKEPOINT BUILD 2.0.4] deploy-check');
+console.info('[STRIKEPOINT BUILD 2.0.5] deploy-check');
 const $=id=>document.getElementById(id);
 function showRuntimeError(err){const box=$('runtimeError');if(box){box.style.display='block';box.textContent='ОШИБКА 3D-СЦЕНЫ: '+(err&&err.message?err.message:String(err))+'\nОткрой консоль браузера (F12) для подробностей.';}console.error(err);}
 window.addEventListener('error',e=>showRuntimeError(e.error||e.message));
@@ -109,10 +119,10 @@ function box(name,x,y,z,w,h,d,m,collide=true){const o=BABYLON.MeshBuilder.Create
 function cylinder(name,x,y,z,diam,height,m){const o=BABYLON.MeshBuilder.CreateCylinder(name,{diameter:diam,height,tessellation:16},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=true;walls.push(o);return o}
 function createScene(){
  scene=new BABYLON.Scene(engine);
-  // Compatibility guard: some bundled/partial Babylon builds expose uniqueId but omit getUniqueId().
+  // Instance-level fallback for unusual Scene wrappers.
   if(typeof scene.getUniqueId!=='function'){
-    let __sceneUid=Number(scene.uniqueId)||0;
-    Object.defineProperty(scene,'getUniqueId',{configurable:true,value:function(){return ++__sceneUid;}});
+    let __sceneUid=100000;
+    scene.getUniqueId=function(){return ++__sceneUid;};
   }
   scene.clearColor=new BABYLON.Color4(.48,.58,.59,1);scene.collisionsEnabled=true;scene.autoClear=true;scene.autoClearDepthAndStencil=true;
  const mobile=quality==='mobile'||(isTouch&&quality!=='high');
