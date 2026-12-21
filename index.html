@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>STRIKEPOINT 3.0 — Inferno Wingman Prototype</title>
+<title>STRIKEPOINT 3.1 — Italian Quarter Upgrade</title>
 <style>
 :root{--gold:#e5b968;--ink:#101713;--panel:rgba(12,20,17,.88);--line:rgba(229,185,104,.45)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151c1a;color:#f4f0e5;font-family:Arial, sans-serif;touch-action:none}
@@ -31,11 +31,11 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 </head>
 <body>
 <div id="menu"><div class="card">
-<div class="eyebrow">TACTICAL FPS · WINGMAN 2V2 · PROTOTYPE 3.0</div>
+<div class="eyebrow">TACTICAL FPS · WINGMAN 2V2 · MAP UPGRADE 3.1</div>
 <div class="logo">STRIKE<span>POINT</span></div>
-<div class="sub">Новая браузерная 3D-основа. Компактная карта в духе итальянского Inferno, видимое оружие от первого лица и процедурные анимации.</div>
+<div class="sub">Итальянский квартал: детализированные фасады, припаркованные автомобили, уличные фонари, провода, брусчатка и декор. Вид от первого лица и оружие сохранены.</div>
 <div class="features">
-<div class="feature"><b>КАРТА</b>Солнечный итальянский квартал</div>
+<div class="feature"><b>КАРТА</b>Детализированный итальянский квартал</div>
 <div class="feature"><b>ИГРОК</b>Ходьба, бег, прыжок</div>
 <div class="feature"><b>ОРУЖИЕ</b>Автомат с руками и отдачей</div>
 <div class="feature"><b>АНИМАЦИИ</b>Покачивание, стрельба, перезарядка</div>
@@ -44,7 +44,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 <small>ПК: WASD — движение · мышь — обзор · Shift — бег · Space — прыжок · ЛКМ — огонь · R — перезарядка · Esc — освободить мышь. На телефоне — левый стик и свайп справа.</small>
 </div></div>
 <div id="hud">
- <div id="brand" class="pill">STRIKEPOINT <span style="color:#e5b968">3.0</span></div>
+ <div id="brand" class="pill">STRIKEPOINT <span style="color:#e5b968">3.1</span></div>
  <div id="round" class="pill">INFERNO · WINGMAN TEST</div>
  <div id="health" class="pill">100 HP</div><div id="ammo" class="pill">30 <span style="font-size:12px;color:#b9c1b9">/ 90</span><div style="font-size:10px;color:#d9bd87">AK-STYLE RIFLE</div></div>
  <div id="hint" class="pill">WASD движение · мышь обзор · ЛКМ стрелять · R перезарядка</div>
@@ -140,6 +140,188 @@ plant(-18,-16);plant(18,25);plant(0,-16);plant(-17,11);plant(17,11);
 for(const p of [[-18,-4],[18,-4],[-15,25],[15,25],[0,-16]]){const l=new THREE.PointLight(0xffc47a,22,12,2);l.position.set(p[0],3.7,p[1]);scene.add(l);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:0xffd69a}));bulb.position.copy(l.position);scene.add(bulb)}
 // skyline silhouettes beyond the playable block
 for(let i=0;i<22;i++){let x=-40+i*3.8,z=-38-Math.random()*5,h=7+Math.random()*8;box(x,h/2,z,3.5,h,2,new THREE.MeshStandardMaterial({color:[0x987a5b,0x7d6852,0xa18b6e][i%3],roughness:1}),false)}
+
+// ===== STRIKEPOINT 3.1: detailed Italian quarter dressing =====
+// Procedural cobblestone surface: irregular warm limestone blocks with dark joints.
+const cobbleTex=canvasTexture((ctx,w,h)=>{
+ ctx.fillStyle='#827d70';ctx.fillRect(0,0,w,h);
+ const rows=13, rh=h/rows;
+ for(let r=0;r<rows;r++){
+   let xoff=(r%2)*-38;
+   for(let c=0;c<8;c++){
+     const x=xoff+c*76, y=r*rh;
+     const tone=48+Math.random()*18;
+     ctx.fillStyle=`hsl(38,9%,${tone}%)`;
+     ctx.beginPath();ctx.roundRect(x+2,y+2,71,rh-4,4);ctx.fill();
+     ctx.strokeStyle='rgba(35,31,25,.48)';ctx.lineWidth=3;ctx.stroke();
+     for(let k=0;k<16;k++){ctx.fillStyle=`rgba(235,220,190,${Math.random()*.12})`;ctx.fillRect(x+Math.random()*68,y+Math.random()*(rh-5),2,2)}
+   }
+ }
+},512,512,5);
+ground.material=new THREE.MeshStandardMaterial({map:cobbleTex,roughness:1});
+ground.material.needsUpdate=true;
+
+// Architectural detail helpers: layered plaster facades, stone plinths, cornices,
+// shutters, recessed windows, balconies, drain pipes and roof tile silhouettes.
+const brickMat=new THREE.MeshStandardMaterial({color:0x9a7656,roughness:1});
+const ironMat=new THREE.MeshStandardMaterial({color:0x242b29,metalness:.72,roughness:.38});
+const glassMat=new THREE.MeshStandardMaterial({color:0x263e43,metalness:.25,roughness:.18});
+const terracotta=new THREE.MeshStandardMaterial({color:0x9b4f35,roughness:.9});
+const paleWall=new THREE.MeshStandardMaterial({color:0xd0b58d,roughness:.96});
+const facadeGlass=new THREE.MeshStandardMaterial({color:0x172b2e,metalness:.15,roughness:.22});
+function detailBox(parent,x,y,z,sx,sy,sz,mat,rotY=0){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.rotation.y=rotY;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function windowUnit(parent,x,y,z,rot=0,w=1.05,h=1.45){
+ const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;parent.add(g);
+ detailBox(g,0,0,0,w+.22,h+.22,.13,trimMat);
+ detailBox(g,0,0,-.075,w,h,.035,facadeGlass);
+ detailBox(g,0,0,.02,.055,h,ironMat);detailBox(g,0,0,.02,w,.055,ironMat);
+ for(const side of [-1,1]){
+  detailBox(g,side*(w/2+.11),0,.1,.18,h+.12,.13,woodMat);
+  for(let k=0;k<5;k++)detailBox(g,side*(w/2+.11),-.48+k*.23,.18,.2,.025,.05,trimMat);
+ }
+ detailBox(g,0,-h/2-.16,.16,w+.48,.12,.38,trimMat);
+ // small flower box and greenery
+ detailBox(g,0,-h/2-.02,.34,w*.72,.2,.3,terracotta);
+ for(let i=0;i<4;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.09,.36,5),new THREE.MeshStandardMaterial({color:i%2?0x456b42:0x6a8248,roughness:1}));leaf.position.set((i-1.5)*.16,-h/2+.16,.37);leaf.rotation.z=(i-1.5)*-.22;g.add(leaf)}
+ return g;
+}
+function facadeRun(z,baseY,wallX=0,rot=0){
+ const g=new THREE.Group();g.position.set(wallX,0,z);g.rotation.y=rot;scene.add(g);
+ detailBox(g,0,baseY+2.7,0,13.8,5.4,.28,wallMat);
+ detailBox(g,0,baseY+.42,-.22,13.9,.84,.42,brickMat);
+ detailBox(g,0,baseY+5.25,-.28,14.2,.28,.62,trimMat);
+ detailBox(g,0,baseY+5.55,-.25,14.4,.22,.72,brickMat);
+ for(let x=-5.2;x<=5.21;x+=2.6){
+   windowUnit(g,x,baseY+3.45,-.22,0,.98,1.42);
+   detailBox(g,x,baseY+1.35,-.24,.85,1.2,.12,woodMat);
+   detailBox(g,x,baseY+1.95,-.32,1.02,.12,.18,trimMat);
+ }
+ // upper balcony with wrought iron railing
+ detailBox(g,0,baseY+4.25,-.68,8.8,.18,1.0,stoneMat);
+ detailBox(g,0,baseY+4.82,-1.12,8.8,.08,.08,ironMat);
+ for(let x=-4.25;x<=4.26;x+=.32)detailBox(g,x,baseY+4.55,-1.12,.045,.58,.045,ironMat);
+ for(let x of [-4.3,4.3])detailBox(g,x,baseY+4.55,-1.12,.09,.65,.09,ironMat);
+ // rainwater pipe and wall-mounted lanterns
+ detailBox(g,-6.55,baseY+2.8,-.4,.09,5.1,.09,ironMat);
+ detailBox(g,-6.55,baseY+.28,-.4,.24,.18,.24,ironMat);
+ for(let x of [-6.1,6.1]){
+   detailBox(g,x,baseY+2.65,-.58,.12,.48,.12,ironMat);
+   const lamp=new THREE.Mesh(new THREE.BoxGeometry(.24,.32,.2),new THREE.MeshStandardMaterial({color:0xffc979,emissive:0xff9c3d,emissiveIntensity:.65}));
+   lamp.position.set(x,baseY+2.72,-.72);g.add(lamp);
+ }
+}
+// Interior-facing house fronts around the main lanes.
+facadeRun(-17.35,0,0,0);
+facadeRun(28.35,0,0,Math.PI);
+facadeRun(-20.35,0,-20.3,Math.PI/2);
+facadeRun(20.35,0,20.3,-Math.PI/2);
+
+// Roof silhouettes, terracotta tiles, chimneys and rooftop water tanks.
+function roofHouse(x,z,w=13,d=5){
+ const g=new THREE.Group();g.position.set(x,5.55,z);scene.add(g);
+ detailBox(g,0,.25,0,w,.35,d,brickMat);
+ for(let side of [-1,1]){
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(w/2+.25,.22,d+.5),terracotta);
+  roof.position.set(side*w/4,.72,0);roof.rotation.z=side*-.24;roof.castShadow=true;g.add(roof);
+  for(let xx=-w/2+0.35;xx<w/2;xx+=.48){
+   const tile=new THREE.Mesh(new THREE.BoxGeometry(.38,.035,d+.2),new THREE.MeshStandardMaterial({color:Math.random()>.5?0xa85c3d:0x88432f,roughness:1}));
+   tile.position.set(xx,.86,0);g.add(tile);
+  }
+ }
+ detailBox(g,-w*.28,1.25,-d*.25,.65,1.6,.65,brickMat);
+ detailBox(g,w*.27,1.05,d*.22,.8,1.2,.8,paleWall);
+}
+roofHouse(-2,-17.4);roofHouse(1,28.2);roofHouse(-20.2,1,5,12);roofHouse(20.2,1,5,12);
+
+// Street props: benches, bollards, signs, bins, crates, cable runs and drain covers.
+function streetLamp(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,3.5,10),ironMat);post.position.y=1.75;post.castShadow=true;g.add(post);
+ detailBox(g,0,3.42,-.22,.55,.09,.09,ironMat);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),new THREE.MeshStandardMaterial({color:0xffd18a,emissive:0xffa43d,emissiveIntensity:1.2}));
+ bulb.position.set(0,3.25,-.48);g.add(bulb);
+ const glow=new THREE.PointLight(0xffbf78,8,9,2);glow.position.copy(bulb.position);g.add(glow);
+}
+function trashBin(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.36,.95,12),new THREE.MeshStandardMaterial({color:0x344c47,roughness:.9}));body.position.y=.48;body.castShadow=true;g.add(body);
+ const lid=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.12,12),ironMat);lid.position.y=1;g.add(lid);
+ for(let y=.22;y<.85;y+=.18)detailBox(g,0,y,-.365,.04,.06,.025,trimMat);
+ colliders.push({minX:x-.5,maxX:x+.5,minZ:z-.5,maxZ:z+.5,minY:0,maxY:1.1});
+}
+function bench(x,z,rot=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
+ detailBox(g,0,.55,0,1.7,.14,.48,woodMat);detailBox(g,0,.95,.2,1.7,.55,.12,woodMat);
+ for(let xx of [-.65,.65]){detailBox(g,xx,.28,0,.09,.55,.09,ironMat);detailBox(g,xx,.72,.2,.09,.5,.09,ironMat)}
+}
+function sign(x,y,z,label='VIA ROMA',rot=0){
+ const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);
+ detailBox(g,0,0,0,1.35,.42,.09,new THREE.MeshStandardMaterial({color:0x31564a,roughness:.7}));
+ const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#31564a';ctx.fillRect(0,0,512,128);ctx.fillStyle='#f0d7a3';ctx.font='bold 54px Arial';ctx.textAlign='center';ctx.fillText(label,256,83);
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.32),new THREE.MeshBasicMaterial({map:tex}));face.position.z=.052;g.add(face);
+}
+streetLamp(-17,-2);streetLamp(17,-2);streetLamp(-16,23);streetLamp(16,23);
+trashBin(-16,3);trashBin(16,-12);bench(16,7,-Math.PI/2);bench(-16,18,Math.PI/2);
+sign(-17,4.7,-8,'VIA ROMA',Math.PI/2);sign(17,4.7,19,'PIAZZA',-Math.PI/2);
+// Overhead utility cables sag gently between facades.
+for(let y of [6.8,7.35]){
+ const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-18,y,-9),new THREE.Vector3(-8,y-.65,-8),new THREE.Vector3(2,y-.8,-7),new THREE.Vector3(18,y,-6)]);
+ const cable=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.018,6,false),ironMat);scene.add(cable);
+}
+
+// Detailed parked compact car with body panels, windows, bumpers, lamps, mirrors,
+// wheels, rims, door handles, grille and registration plate.
+function parkedCar(x,z,rot=0,paint=0x526b68){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
+ const bodyMat=new THREE.MeshStandardMaterial({color:paint,metalness:.48,roughness:.32});
+ const rubber=new THREE.MeshStandardMaterial({color:0x171a19,roughness:.92});
+ const rim=new THREE.MeshStandardMaterial({color:0x9b9d96,metalness:.8,roughness:.25});
+ detailBox(g,0,.72,0,1.92,.62,4.05,bodyMat);
+ detailBox(g,0,1.18,-.22,1.68,.62,2.1,bodyMat);
+ // windshield and rear glass
+ const wind=new THREE.Mesh(new THREE.BoxGeometry(1.5,.48,.055),glassMat);wind.position.set(0,1.34,-1.05);wind.rotation.x=-.22;g.add(wind);
+ const rear=new THREE.Mesh(new THREE.BoxGeometry(1.48,.46,.055),glassMat);rear.position.set(0,1.34,.83);rear.rotation.x=.22;g.add(rear);
+ for(let side of [-1,1]){
+  detailBox(g,side*.88,1.22,-.15,.055,.48,1.48,ironMat);
+  detailBox(g,side*.98,1.0,-.2,.12,.14,.25,bodyMat);
+  for(let zz of [-1.32,1.32]){
+   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.2,20),rubber);tire.rotation.z=Math.PI/2;tire.position.set(side*.96,.42,zz);tire.castShadow=true;g.add(tire);
+   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.215,16),rim);wheel.rotation.z=Math.PI/2;wheel.position.copy(tire.position);g.add(wheel);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.23,12),ironMat);hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);g.add(hub);
+  }
+  for(let zz of [-.8,.48])detailBox(g,side*.975,.75,zz,.035,.16,.58,bodyMat);
+  detailBox(g,side*.99,1.48,-.7,.18,.12,.24,bodyMat);
+ }
+ // front and rear bumpers, grille and lamps
+ detailBox(g,0,.48,-2.05,1.85,.2,.18,ironMat);detailBox(g,0,.48,2.05,1.85,.2,.18,ironMat);
+ detailBox(g,0,.73,-2.145,.72,.2,.035,ironMat);
+ for(let side of [-1,1]){
+  detailBox(g,side*.66,.86,-2.13,.34,.2,.07,new THREE.MeshStandardMaterial({color:0xf4d99a,emissive:0x6d5424,emissiveIntensity:.35}));
+  detailBox(g,side*.68,.83,2.13,.3,.16,.06,new THREE.MeshStandardMaterial({color:0x8d2922,emissive:0x3c0805}));
+ }
+ detailBox(g,0,.52,-2.16,.5,.12,.025,paleWall);
+ // door seams and handles
+ for(let side of [-1,1]){
+  for(let zz of [-.55,.65]){detailBox(g,side*.972,1.05,zz,.018,.48,.018,ironMat);detailBox(g,side*1.005,1.22,zz-.12,.035,.035,.16,rim)}
+ }
+ // license plate
+ detailBox(g,0,.56,-2.17,.48,.16,.025,paleWall);
+ colliders.push({minX:x-1.18,maxX:x+1.18,minZ:z-2.2,maxZ:z+2.2,minY:0,maxY:1.8});
+}
+parkedCar(13,-7,.15,0x596c67);
+parkedCar(-14,7,Math.PI/2,0x8b5945);
+parkedCar(7,23,Math.PI,0xaaa18b);
+
+// Small ground-level clutter and masonry detail to break up empty spaces.
+for(let i=0;i<9;i++){
+ const x=-14+(i%3)*1.15,z=-3+Math.floor(i/3)*.65;
+ const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+Math.random()*.12,0),brickMat);
+ stone.position.set(x,.12,z);stone.scale.y=.45;stone.rotation.set(Math.random(),Math.random(),Math.random());stone.castShadow=true;scene.add(stone);
+}
+
 // Viewmodel: rifle, hands, sleeves, details
 const viewmodel=new THREE.Group();camera.add(viewmodel);scene.add(camera);
 const vm=new THREE.Group();viewmodel.add(vm);vm.position.set(.32,-.29,-.58);vm.rotation.set(-.04,-.05,0);
