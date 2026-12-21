@@ -107,7 +107,13 @@ function mat(name,color,rough=1){const m=new BABYLON.StandardMaterial(name,scene
 function box(name,x,y,z,w,h,d,m,collide=true){const o=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=collide;o.receiveShadows=false;walls.push(o);return o}
 function cylinder(name,x,y,z,diam,height,m){const o=BABYLON.MeshBuilder.CreateCylinder(name,{diameter:diam,height,tessellation:16},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=true;walls.push(o);return o}
 function createScene(){
- scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.48,.58,.59,1);scene.collisionsEnabled=true;scene.autoClear=true;scene.autoClearDepthAndStencil=true;
+ scene=new BABYLON.Scene(engine);
+  // Compatibility guard: some bundled/partial Babylon builds expose uniqueId but omit getUniqueId().
+  if(typeof scene.getUniqueId!=='function'){
+    let __sceneUid=Number(scene.uniqueId)||0;
+    Object.defineProperty(scene,'getUniqueId',{configurable:true,value:function(){return ++__sceneUid;}});
+  }
+  scene.clearColor=new BABYLON.Color4(.48,.58,.59,1);scene.collisionsEnabled=true;scene.autoClear=true;scene.autoClearDepthAndStencil=true;
  const mobile=quality==='mobile'||(isTouch&&quality!=='high');
  const light=new BABYLON.HemisphericLight('ambient',new BABYLON.Vector3(0,1,0),scene);light.intensity=mobile?.75:.9;
  const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(20,30,-15);sun.intensity=mobile?.8:1.25;
