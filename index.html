@@ -46,7 +46,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 </div></div>
 <div id="hud">
  <div id="brand" class="pill">STRIKEPOINT <span style="color:#e5b968">3.2</span></div>
- <div id="round" class="pill">INFERNO · AI COMBAT TEST</div><div id="enemies" class="pill" style="top:54px;left:14px">ПРОТИВНИКИ: 3</div>
+ <div id="round" class="pill">INFERNO · AI COMBAT TEST · 3.3</div><div id="enemies" class="pill" style="top:54px;left:14px">ПРОТИВНИКИ: 3</div>
  <div id="health" class="pill">100 HP</div><div id="ammo" class="pill">30 <span style="font-size:12px;color:#b9c1b9">/ 90</span><div style="font-size:10px;color:#d9bd87">AK-STYLE RIFLE</div></div>
  <div id="hint" class="pill">WASD движение · мышь обзор · ЛКМ стрелять · R перезарядка</div>
  <div id="crosshair">+</div>
@@ -485,21 +485,111 @@ function chooseWaypoint(e,flank=false){
 }
 function canSeePlayer(e){const a=e.root.position.clone().add(new THREE.Vector3(0,1.55,0)),b=player.pos.clone().add(new THREE.Vector3(0,-.15,0));const dist=a.distanceTo(b);if(dist>31)return false;return !segmentBlocked(a,b);}
 function updateEnemies(dt,now){
- for(const e of enemies){if(!e.alive)continue;const pos=e.root.position;const toPlayer=new THREE.Vector3(player.pos.x-pos.x,0,player.pos.z-pos.z);const dist=toPlayer.length();const sees=canSeePlayer(e);
-  e.think-=dt;if(e.think<=0){e.think=.22+Math.random()*.18;if(sees){e.state=dist<9?'engage':'investigate';e.lastSeen.set(player.pos.x,0,player.pos.z);if(dist<17&&Math.random()<.28){e.state='flank';chooseWaypoint(e,true)}}else if(e.state==='engage'||e.state==='investigate'){e.state='search';e.target=e.lastSeen.clone();e.searchTime=3.5}else if(e.state==='search'){e.searchTime-=.35;if(e.searchTime<=0){e.state='patrol';chooseWaypoint(e)}}else if(e.state==='patrol'&&pos.distanceTo(e.target)<1.6)chooseWaypoint(e);}
-  let desired=new THREE.Vector3();if(e.state==='engage'||e.state==='investigate'){if(dist>8)desired.copy(toPlayer).normalize();else if(dist<5)desired.copy(toPlayer).normalize().negate();else{desired.set(-toPlayer.z,0,toPlayer.x).multiplyScalar(e.strafe);}}
-  else if(e.state==='flank'||e.state==='patrol'||e.state==='search'){const delta=e.target.clone().sub(pos);if(delta.length()<1.25){if(e.state==='flank')e.state='engage';else chooseWaypoint(e); }else desired.copy(delta.normalize());}
-  // Local avoidance: sample forward and two angled alternatives before moving.
-  if(desired.lengthSq()>0){const dirs=[desired.clone(),desired.clone().applyAxisAngle(new THREE.Vector3(0,1,0),.75),desired.clone().applyAxisAngle(new THREE.Vector3(0,1,0),-.75),desired.clone().applyAxisAngle(new THREE.Vector3(0,1,0),1.45),desired.clone().applyAxisAngle(new THREE.Vector3(0,1,0),-1.45)];let chosen=dirs.find(d=>!collides(pos.x+d.x*1.15,pos.z+d.z*1.15));if(!chosen){e.state='search';e.target=navPoints[Math.floor(Math.random()*navPoints.length)].clone();chosen=dirs[1]}desired.copy(chosen);}
-  const moving=desired.lengthSq()>.01&&(e.state!=='engage'||dist>5.5);if(moving){const speed=e.state==='flank'?3.35:2.55;pos.x+=desired.x*speed*dt;pos.z+=desired.z*speed*dt;}
-  if(sees){const aim=Math.atan2(-toPlayer.x,-toPlayer.z);e.root.rotation.y=THREE.MathUtils.dampAngle?THREE.MathUtils.dampAngle(e.root.rotation.y,aim,8,dt):e.root.rotation.y+(Math.atan2(Math.sin(aim-e.root.rotation.y),Math.cos(aim-e.root.rotation.y)))*Math.min(1,8*dt);}
-  else if(moving){const aim=Math.atan2(-desired.x,-desired.z);e.root.rotation.y+=Math.atan2(Math.sin(aim-e.root.rotation.y),Math.cos(aim-e.root.rotation.y))*Math.min(1,7*dt)}
-  // Separation steering keeps opponents from stacking in doorways.
-  for(const other of enemies){if(other===e||!other.alive)continue;const away=pos.clone().sub(other.root.position);away.y=0;const gap=away.length();if(gap>0&&gap<1.05){away.normalize().multiplyScalar((1.05-gap)*1.8*dt);pos.add(away)}}
-  e.phase+=dt*(moving?9:2);for(const l of e.limbs){const swing=moving?Math.sin(e.phase+l.phase)*.58:Math.sin(e.phase+l.phase)*.025;l.pivot.rotation.x=l.kind==='arm'?-.55-swing*.55:swing;}
-  e.gun.rotation.x=sees?-.02+Math.sin(now*.006+e.phase)*.012:Math.sin(e.phase)*.025;
-  if(sees&&dist<24){e.fire-=dt;if(e.fire<=0){e.fire=1.05+Math.random()*.85;const hitChance=Math.max(.12,.48-dist*.012);if(Math.random()<hitChance){playerHP=Math.max(0,playerHP-(Math.random()<.25?8:4));document.querySelector('#health').textContent=playerHP+' HP';if(playerHP===0){toast('ТЫ УСТРАНЁН — обнови страницу для рестарта');firing=false;}}}}
- }
+  // Continuous, swept movement: no waypoint snapping and no unvalidated position corrections.
+  const radius=.34, maxStep=.10;
+  function tryMove(e,dx,dz){
+    const p=e.root.position; const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/maxStep));
+    const sx=dx/steps, sz=dz/steps;
+    for(let i=0;i<steps;i++){
+      const nx=p.x+sx, nz=p.z+sz;
+      if(!collides(nx,p.z) && !collides(p.x,nz)){p.x=nx;p.z=nz;}
+      else if(!collides(nx,p.z)){p.x=nx;}
+      else if(!collides(p.x,nz)){p.z=nz;}
+      else return false;
+    }
+    return true;
+  }
+  for(const e of enemies){
+    if(!e.alive)continue;
+    const pos=e.root.position;
+    const toPlayer=new THREE.Vector3(player.pos.x-pos.x,0,player.pos.z-pos.z);
+    const dist=toPlayer.length(), sees=canSeePlayer(e);
+    e.think-=dt;
+    if(e.think<=0){
+      e.think=.18+Math.random()*.12;
+      if(sees){
+        e.state=dist<9?'engage':'investigate';
+        e.lastSeen.set(player.pos.x,0,player.pos.z);
+        if(dist<17 && Math.random()<.16){e.state='flank';chooseWaypoint(e,true);}
+      }else if(e.state==='engage'||e.state==='investigate'){
+        e.state='search';e.target=e.lastSeen.clone();e.searchTime=3.0;
+      }else if(e.state==='search'){
+        e.searchTime-=.3;
+        if(e.searchTime<=0){e.state='patrol';chooseWaypoint(e);}
+      }else if(e.state==='patrol' && Math.hypot(pos.x-e.target.x,pos.z-e.target.z)<1.0){
+        chooseWaypoint(e);
+      }
+    }
+    let desired=new THREE.Vector3();
+    if(e.state==='engage'||e.state==='investigate'){
+      if(dist>8)desired.copy(toPlayer).normalize();
+      else if(dist<5)desired.copy(toPlayer).normalize().negate();
+      else desired.set(-toPlayer.z,0,toPlayer.x).multiplyScalar(e.strafe);
+    }else{
+      const delta=e.target.clone().sub(pos);delta.y=0;
+      if(delta.length()<.85){
+        if(e.state==='flank')e.state='engage';else chooseWaypoint(e);
+      }else desired.copy(delta.normalize());
+    }
+    // Separation influences steering before movement; never teleports agents after movement.
+    const separation=new THREE.Vector3();
+    for(const other of enemies){
+      if(other===e||!other.alive)continue;
+      const away=pos.clone().sub(other.root.position);away.y=0;
+      const gap=away.length();
+      if(gap>0.001&&gap<1.15)separation.add(away.normalize().multiplyScalar((1.15-gap)/1.15));
+    }
+    if(separation.lengthSq()>0){
+      separation.normalize().multiplyScalar(.85);
+      desired.add(separation).normalize();
+    }
+    // Rotate toward travel/aim direction with a bounded angular speed.
+    if(sees){
+      const aim=Math.atan2(-toPlayer.x,-toPlayer.z);
+      const diff=Math.atan2(Math.sin(aim-e.root.rotation.y),Math.cos(aim-e.root.rotation.y));
+      e.root.rotation.y+=THREE.MathUtils.clamp(diff,-4.5*dt,4.5*dt);
+    }else if(desired.lengthSq()>.001){
+      const aim=Math.atan2(-desired.x,-desired.z);
+      const diff=Math.atan2(Math.sin(aim-e.root.rotation.y),Math.cos(aim-e.root.rotation.y));
+      e.root.rotation.y+=THREE.MathUtils.clamp(diff,-3.6*dt,3.6*dt);
+    }
+    const moving=desired.lengthSq()>.01 && !(e.state==='engage'&&dist>=5&&dist<=8);
+    const speed=e.state==='flank'?2.65:(e.state==='search'?1.8:2.15);
+    if(moving){
+      const step=Math.min(speed*dt,.12);
+      const moved=tryMove(e,desired.x*step,desired.z*step);
+      if(!moved){
+        // Replan locally rather than relocating the enemy.
+        const alternatives=[.65,-.65,1.25,-1.25,Math.PI];
+        let found=false;
+        for(const a of alternatives){
+          const d=desired.clone().applyAxisAngle(new THREE.Vector3(0,1,0),a);
+          if(!collides(pos.x+d.x*.45,pos.z+d.z*.45)){
+            tryMove(e,d.x*step,d.z*step);found=true;break;
+          }
+        }
+        if(!found && e.state!=='engage'){e.state='search';e.searchTime=1.2;}
+      }
+    }
+    e.phase+=dt*(moving?8.2:1.6);
+    for(const l of e.limbs){
+      const swing=moving?Math.sin(e.phase+l.phase)*.48:Math.sin(e.phase+l.phase)*.018;
+      l.pivot.rotation.x=l.kind==='arm'?-.58-swing*.32:swing;
+    }
+    e.gun.rotation.x=sees?-.025+Math.sin(now*.004+e.phase)*.008:Math.sin(e.phase)*.018;
+    if(sees&&dist<22){
+      e.fire-=dt;
+      if(e.fire<=0){
+        e.fire=1.15+Math.random()*.65;
+        const hitChance=Math.max(.08,.34-dist*.009);
+        if(Math.random()<hitChance){
+          playerHP=Math.max(0,playerHP-(Math.random()<.2?8:4));
+          document.querySelector('#health').textContent=playerHP+' HP';
+          if(playerHP===0){toast('ТЫ УСТРАНЁН — обнови страницу для рестарта');firing=false;}
+        }
+      }
+    }
+  }
 }
 function damageEnemyFromShot(){
  const dir=new THREE.Vector3();camera.getWorldDirection(dir);let best=null,bestAlong=45;
