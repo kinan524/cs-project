@@ -81,6 +81,7 @@ button{font:inherit}.primary{width:100%;padding:15px;border:0;border-radius:10px
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script>
 (()=> {
+if(!window.BABYLON){document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#101916;color:white;padding:24px;text-align:center;font:16px Arial">Не удалось загрузить Babylon.js. Проверь подключение к интернету или CDN.</div>');return;}
 const canvas=document.getElementById('renderCanvas');
 const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true});
 const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
@@ -101,7 +102,7 @@ function mat(name,color,rough=1){const m=new BABYLON.StandardMaterial(name,scene
 function box(name,x,y,z,w,h,d,m,collide=true){const o=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=collide;o.receiveShadows=true;walls.push(o);return o}
 function cylinder(name,x,y,z,diam,height,m){const o=BABYLON.MeshBuilder.CreateCylinder(name,{diameter:diam,height,tessellation:16},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=true;walls.push(o);return o}
 function createScene(){
- scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.48,.58,.59,1);scene.collisionsEnabled=true;
+ scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.48,.58,.59,1);scene.collisionsEnabled=true;scene.autoClear=true;
  const mobile=quality==='mobile'||(isTouch&&quality!=='high');
  const light=new BABYLON.HemisphericLight('ambient',new BABYLON.Vector3(0,1,0),scene);light.intensity=mobile?.75:.9;
  const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(20,30,-15);sun.intensity=mobile?.8:1.25;
@@ -133,7 +134,8 @@ function createScene(){
  // sightline blockers and low cover
  for(const [x,z] of [[-9,12],[6,-13],[-24,7],[11,1]])box('stone cover',x,.8,z,2.4,1.6,1.1,stone2);
  // player spawn
- camera=new BABYLON.UniversalCamera('FPS camera',new BABYLON.Vector3(team==='CT'?18: -20,1.7,team==='CT'? -21:21),scene);
+ camera=new BABYLON.UniversalCamera('FPS camera',new BABYLON.Vector3(team==='CT'?18: -20,1.7,team==='CT'?-21:21),scene);
+ scene.activeCamera=camera;
  camera.minZ=.08;camera.fov=1.05;camera.speed=.23;camera.inertia=.12;camera.angularSensibility=3500;camera.applyGravity=true;camera.ellipsoid=new BABYLON.Vector3(.36,.85,.36);camera.checkCollisions=true;camera.attachControl(canvas,true);try{camera.inputs.removeByType('FreeCameraKeyboardMoveInput')}catch(e){}
  scene.gravity=new BABYLON.Vector3(0,-.22,0);scene.collisionsEnabled=true;
  makeWeapon();
@@ -230,6 +232,7 @@ canvas.addEventListener('pointermove',e=>{if(isTouch&&e.pointerId===lookId&&last
 canvas.addEventListener('pointerup',e=>{if(e.pointerId===lookId){lookId=null;lastLook=null}});
 engine.runRenderLoop(()=>{
  if(scene){
+  if(!scene.activeCamera && camera) scene.activeCamera=camera;
   if(!paused&&!buyOpen&&started){
    const f=(keys['KeyW']?1:0)-(keys['KeyS']?1:0)-moveVec.y;
    const s=(keys['KeyD']?1:0)-(keys['KeyA']?1:0)+moveVec.x;
