@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#111a18">
-<title>STRIKEPOINT — Babylon Edition</title>
+<title>STRIKEPOINT 2.0.2 — Babylon Edition</title>
 <style>
 :root{--bg:#101916;--panel:#17231f;--line:#53695c;--gold:#d8a85b;--mint:#9ad5b0;--text:#edf1e8;--muted:#aab8ad}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1110;color:var(--text);font-family:Inter,Arial,sans-serif;touch-action:none}
@@ -104,14 +104,15 @@ const weaponData=[
 const weaponSvg=(name)=>`<svg viewBox="0 0 300 90" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#b9c1ad"/><stop offset="1" stop-color="#303b33"/></linearGradient></defs><path d="M25 42h75l18-10h94l20 8h42v8h-47l-17 8h-82l-15-8H25z" fill="url(#g)" stroke="#101713" stroke-width="3"/><path d="M112 48l-4 30h25l8-30M45 42l-12-17h40l15 17" fill="#303a32" stroke="#111" stroke-width="3"/><path d="M193 32V20h28v12M145 33v-9h32v9" fill="#64705f" stroke="#111" stroke-width="2"/><path d="M255 40h30v5h-30" fill="#111"/></svg>`;
 function buildArmory(){ $('weaponGrid').innerHTML=''; weaponData.forEach(w=>{const b=document.createElement('button');b.className='weapon'+(w.name===selected?' selected':'');b.innerHTML=weaponSvg(w.name)+`<strong>${w.name}</strong><small>${w.type} · ${w.price}</small><div class="stats">УРОН ${w.damage} · ТЕМП ${w.rate}/мин<br>${w.ammo} патронов · ${w.range}</div>`;b.onclick=()=>{selected=w.name;clip=w.ammo;reserve=w.ammo*3;buildArmory();updateHud();if(scene)makeWeapon()};$('weaponGrid').appendChild(b)})}
 function mat(name,color,rough=1){const m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.specularPower=64;return m}
-function box(name,x,y,z,w,h,d,m,collide=true){const o=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=collide;o.receiveShadows=true;walls.push(o);return o}
+function box(name,x,y,z,w,h,d,m,collide=true){const o=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=collide;o.receiveShadows=false;walls.push(o);return o}
 function cylinder(name,x,y,z,diam,height,m){const o=BABYLON.MeshBuilder.CreateCylinder(name,{diameter:diam,height,tessellation:16},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=true;walls.push(o);return o}
 function createScene(){
  scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.48,.58,.59,1);scene.collisionsEnabled=true;scene.autoClear=true;scene.autoClearDepthAndStencil=true;
  const mobile=quality==='mobile'||(isTouch&&quality!=='high');
  const light=new BABYLON.HemisphericLight('ambient',new BABYLON.Vector3(0,1,0),scene);light.intensity=mobile?.75:.9;
  const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(20,30,-15);sun.intensity=mobile?.8:1.25;
- // Stable lighting path: no ShadowGenerator here. This avoids the reported _scene.getUniqueId crash; shadows will be added back after runtime validation.
+ // Dynamic shadows disabled in 2.0.2: avoids the ShadowGenerator scene.getUniqueId crash seen in some CDN builds.
+ scene.metadata={shadowsDisabled:true};
  const groundMat=mat('cobblestone','#77766a'),stone=mat('warm limestone','#b49d7d'),stone2=mat('aged plaster','#9e896f'),roof=mat('terracotta','#814b36'),wood=mat('aged wood','#60422f'),dark=mat('dark metal','#303936'),green=mat('olive shutters','#526047'),water=mat('fountain water','#668d91');
  const ground=BABYLON.MeshBuilder.CreateGround('Inferno cobblestone',70,70,scene);ground.material=groundMat;ground.checkCollisions=true;
  // Compact Wingman-style Italian village: two bombsite courtyards linked by mid lane.
