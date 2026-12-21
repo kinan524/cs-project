@@ -79,7 +79,7 @@ button{font:inherit}.primary{width:100%;padding:15px;border:0;border-radius:10px
  <button class="touchbtn" id="fireTouch">FIRE</button><button class="touchbtn" id="reloadTouch">R</button><button class="touchbtn" id="buyTouch">BUY</button>
 </div>
 
-<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>
 <script>
 (()=> {
 if(!window.BABYLON){document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#101916;color:white;padding:24px;text-align:center;font:16px Arial">Не удалось загрузить Babylon.js. Проверь подключение к интернету или CDN.</div>');return;}
@@ -111,7 +111,7 @@ function createScene(){
  const mobile=quality==='mobile'||(isTouch&&quality!=='high');
  const light=new BABYLON.HemisphericLight('ambient',new BABYLON.Vector3(0,1,0),scene);light.intensity=mobile?.75:.9;
  const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(20,30,-15);sun.intensity=mobile?.8:1.25;
- if(!mobile){const shadow=new BABYLON.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=12;scene.metadata={shadow};}
+ // Stable lighting path: no ShadowGenerator here. This avoids the reported _scene.getUniqueId crash; shadows will be added back after runtime validation.
  const groundMat=mat('cobblestone','#77766a'),stone=mat('warm limestone','#b49d7d'),stone2=mat('aged plaster','#9e896f'),roof=mat('terracotta','#814b36'),wood=mat('aged wood','#60422f'),dark=mat('dark metal','#303936'),green=mat('olive shutters','#526047'),water=mat('fountain water','#668d91');
  const ground=BABYLON.MeshBuilder.CreateGround('Inferno cobblestone',70,70,scene);ground.material=groundMat;ground.checkCollisions=true;
  // Compact Wingman-style Italian village: two bombsite courtyards linked by mid lane.
