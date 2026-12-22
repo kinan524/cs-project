@@ -56,7 +56,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 #scoreboard{position:fixed;inset:0;z-index:11;display:none;place-items:center;background:#050a08cc;pointer-events:auto}
 #scoreCard{width:min(520px,92vw);padding:20px;border:1px solid #b99559;border-radius:14px;background:#101a15;text-align:center}
 @media(max-width:600px){#hubCard{padding:14px}.hubTabs{gap:5px}.hubTab{padding:9px;font-size:10px}#matchBanner{top:48px;font-size:9px}}
-</style>
+#hitmarker{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.7);font:700 34px Arial;color:#fff;text-shadow:0 1px 5px #000;opacity:0;pointer-events:none;z-index:20;transition:opacity .08s}#hitmarker.show{opacity:1}#damageVignette{position:fixed;inset:0;pointer-events:none;z-index:19;opacity:0;background:radial-gradient(transparent 42%,rgba(190,20,20,.62));transition:opacity .08s}#soundStatus{position:fixed;right:14px;bottom:14px;z-index:8;color:#e7d4ad;background:#07100ddd;border:1px solid #8a7047;border-radius:7px;padding:6px 9px;font:10px Arial;letter-spacing:.08em} </style>
 </head>
 <body>
 <div id="menu"><div class="card">
@@ -78,7 +78,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
  <div id="round" class="pill">INFERNO · AI COMBAT TEST · 3.3</div><div id="enemies" class="pill" style="top:54px;left:14px">ПРОТИВНИКИ: 3</div>
  <div id="health" class="pill">100 HP</div><div id="ammo" class="pill">30 <span style="font-size:12px;color:#b9c1b9">/ 90</span><div style="font-size:10px;color:#d9bd87">AK-STYLE RIFLE</div></div>
  <div id="hint" class="pill">WASD движение · мышь обзор · ЛКМ стрелять · R перезарядка</div>
- <div id="crosshair">+</div>
+ <div id="crosshair">+</div><div id="hitmarker">×</div><div id="damageVignette"></div><div id="soundStatus">SOUND: ON</div>
 </div>
 <div id="toast"></div>
 <div id="matchBanner">РАУНД 1/13 · СЧЁТ 0 : 0 · B — МАГАЗИН</div><div id="objectiveHUD" class="pill" style="top:56px;left:50%;transform:translateX(-50%);z-index:4">ЗАДАЧА: ОСТАНОВИТЬ ТЕРРОРИСТОВ</div>
@@ -490,7 +490,7 @@ function movePlayer(dt){
 }
 function look(dx,dy){player.yaw-=dx*.0022;player.pitch-=dy*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.35,1.35)}
 document.addEventListener('keydown',e=>{
- keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
+ keys[e.code]=true;if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='KeyE'&&!e.repeat&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
  if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}
  if(e.code==='KeyR')reload();
  if(e.code==='KeyM'&&!e.repeat)toggleMap();
@@ -502,7 +502,7 @@ document.addEventListener('pointerlockchange',()=>locked=!!document.pointerLockE
 document.addEventListener('mousemove',e=>{if(locked)look(e.movementX,e.movementY)});
 document.addEventListener('mousedown',e=>{if(e.button===0&&document.querySelector('#menu').style.display==='none')firing=true});
 document.addEventListener('mouseup',()=>firing=false);
-function reload(){const magSize=weapon==='precision'?10:weapon==='pistol'?15:30;if(reloading||ammo===magSize||reserve<=0)return;reloading=true;vm.userData.reload=0;toast('ПЕРЕЗАРЯДКА');}
+function reload(){const magSize=weapon==='precision'?10:weapon==='pistol'?15:30;if(reloading||ammo===magSize||reserve<=0)return;reloading=true;vm.userData.reload=0;combatSound('reload');toast('ПЕРЕЗАРЯДКА');}
 document.querySelector('#reloadBtn').addEventListener('click',reload);
 document.querySelector('#fireBtn').addEventListener('pointerdown',()=>firing=true);
 document.querySelector('#fireBtn').addEventListener('pointerup',()=>firing=false);
@@ -656,6 +656,7 @@ function updateEnemies(dt,now){
           if(armor>0){const absorbed=Math.min(armor,incoming*.65);armor-=absorbed;incoming-=absorbed;}
           if(helmetOwned&&Math.random()<.18)incoming*=.55;
           playerHP=Math.max(0,playerHP-incoming);
+          showDamageFlash();combatSound('hurt');
           document.querySelector('#health').textContent=playerHP+' HP';
           if(playerHP===0){toast('ТЫ УСТРАНЁН');firing=false;resolveRound(false,'Игрок устранён');}
         }
@@ -663,14 +664,23 @@ function updateEnemies(dt,now){
     }
   }
 }
+// STRIKEPOINT combat audio: synthesized WebAudio cues; no external assets required.
+let spAudio=null,spMaster=null,spSoundEnabled=true,hitmarkerTimer=null,damageFlashTimer=null,stepAudioClock=0;
+function initCombatAudio(){if(spAudio){if(spAudio.state==='suspended')spAudio.resume();return;}const AC=window.AudioContext||window.webkitAudioContext;if(!AC){document.querySelector('#soundStatus').textContent='SOUND: UNSUPPORTED';return;}spAudio=new AC();spMaster=spAudio.createGain();spMaster.gain.value=.22;spMaster.connect(spAudio.destination);}
+function tone(freq,duration,type='sine',volume=.25,slide=0){if(!spAudio||!spSoundEnabled)return;const t=spAudio.currentTime,o=spAudio.createOscillator(),g=spAudio.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(spMaster);o.start(t);o.stop(t+duration+.02);}
+function noiseBurst(duration=.09,volume=.18,filterFreq=1400){if(!spAudio||!spSoundEnabled)return;const n=Math.max(1,Math.floor(spAudio.sampleRate*duration)),b=spAudio.createBuffer(1,n,spAudio.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const src=spAudio.createBufferSource(),f=spAudio.createBiquadFilter(),g=spAudio.createGain();f.type='lowpass';f.frequency.value=filterFreq;g.gain.value=volume;src.buffer=b;src.connect(f);f.connect(g);g.connect(spMaster);src.start();}
+function combatSound(kind){if(!spAudio)return;if(kind==='shot'){noiseBurst(.12,.22,2200);tone(95,.075,'sawtooth',.16,-45);}else if(kind==='hit'){tone(1150,.055,'square',.18,-450);tone(720,.075,'sine',.12,-260);}else if(kind==='kill'){tone(520,.08,'triangle',.16,220);setTimeout(()=>tone(790,.1,'triangle',.14,180),65);}else if(kind==='hurt'){noiseBurst(.16,.16,650);tone(125,.18,'sawtooth',.12,-55);}else if(kind==='reload'){tone(360,.045,'square',.09,-100);setTimeout(()=>tone(520,.05,'square',.08,-140),180);}}
+function showHitmarker(kill=false){const el=document.querySelector('#hitmarker');el.textContent=kill?'✕':'×';el.style.color=kill?'#ffcf70':'#fff';el.classList.add('show');clearTimeout(hitmarkerTimer);hitmarkerTimer=setTimeout(()=>el.classList.remove('show'),kill?180:110);}
+function showDamageFlash(){const el=document.querySelector('#damageVignette');el.style.opacity='.9';clearTimeout(damageFlashTimer);damageFlashTimer=setTimeout(()=>el.style.opacity='0',170);}
+document.querySelector('#soundStatus').addEventListener('click',()=>{initCombatAudio();spSoundEnabled=!spSoundEnabled;document.querySelector('#soundStatus').textContent='SOUND: '+(spSoundEnabled?'ON':'OFF');});
 function damageEnemyFromShot(){
  profile.shots=(profile.shots||0)+1;
  const dir=new THREE.Vector3();camera.getWorldDirection(dir);let best=null,bestAlong=45;
- for(const e of enemies){if(!e.alive)continue;const center=e.root.position.clone().add(new THREE.Vector3(0,1.15,0));const rel=center.sub(camera.position);const along=rel.dot(dir);if(along<0||along>bestAlong)continue;const near=rel.clone().addScaledVector(dir,-along).length();if(near<.62&&!segmentBlocked(camera.position,center)){best=e;bestAlong=along}}
- if(best){profile.hits++;best.hp-=weaponDamage;best.hitFlash=.12;if(best.hp<=0){best.alive=false;best.root.visible=false;profile.kills++;profile.xp+=25;if(best.isBombCarrier){const next=enemies.find(e=>e.alive);if(next)next.isBombCarrier=true;else if(bombState==='carried')resolveRound(true,'Носитель бомбы и все террористы устранены');}saveProfile();toast('ПРОТИВНИК УСТРАНЁН');}else{best.state='engage';best.lastSeen.set(player.pos.x,0,player.pos.z)}document.querySelector('#enemies').textContent='ПРОТИВНИКИ: '+enemies.filter(e=>e.alive).length}
+ for(const e of enemies){if(!e.alive)continue;const targetPoint=e.root.position.clone().add(new THREE.Vector3(0,1.15,0));const rel=targetPoint.clone().sub(camera.position);const along=rel.dot(dir);if(along<0||along>bestAlong)continue;const near=rel.clone().addScaledVector(dir,-along).length();if(near<.62&&!segmentBlocked(camera.position,targetPoint)){best=e;bestAlong=along}}
+ if(best){profile.hits++;best.hp-=weaponDamage;best.hitFlash=.12;showHitmarker(best.hp<=0);combatSound(best.hp<=0?'kill':'hit');if(best.hp<=0){best.alive=false;best.root.visible=false;profile.kills++;profile.xp+=25;if(best.isBombCarrier){const next=enemies.find(e=>e.alive);if(next)next.isBombCarrier=true;else if(bombState==='carried')resolveRound(true,'Носитель бомбы и все террористы устранены');}saveProfile();toast('ПРОТИВНИК УСТРАНЁН');}else{best.state='engage';best.lastSeen.set(player.pos.x,0,player.pos.z)}document.querySelector('#enemies').textContent='ПРОТИВНИКИ: '+enemies.filter(e=>e.alive).length}
 }
 
-function shoot(now){if(now-shotAt<(weapon==='precision'?650:weapon==='pistol'?260:105)||reloading||!roundLive)return;if(ammo<=0){toast('НЕТ ПАТРОНОВ — R');shotAt=now;return}ammo--;shotAt=now;vm.userData.recoil=.12;damageEnemyFromShot();document.querySelector('#ammo').innerHTML=`${ammo} <span style="font-size:12px;color:#b9c1b9">/ ${reserve}</span><div style="font-size:10px;color:#d9bd87">AK-STYLE RIFLE</div>`}
+function shoot(now){if(now-shotAt<(weapon==='precision'?650:weapon==='pistol'?260:105)||reloading||!roundLive)return;if(ammo<=0){toast('НЕТ ПАТРОНОВ — R');shotAt=now;return}ammo--;shotAt=now;vm.userData.recoil=.12;combatSound('shot');damageEnemyFromShot();document.querySelector('#ammo').innerHTML=`${ammo} <span style="font-size:12px;color:#b9c1b9">/ ${reserve}</span><div style="font-size:10px;color:#d9bd87">AK-STYLE RIFLE</div>`}
 
 
 // ===== STRIKEPOINT 5.0: match loop, economy and local profile =====
@@ -749,6 +759,7 @@ document.querySelector('#nextRound').addEventListener('click',()=>{
 });
 document.querySelector('#trainingReset').addEventListener('click',()=>{resetPlayerForRound();spawnRoundOpponents();roundResolved=false;roundLive=true;toast('УПРАЖНЕНИЕ ПЕРЕЗАПУЩЕНО');});
 document.querySelector('#start').addEventListener('click',()=>{
+ initCombatAudio();
  document.querySelector('#menu').style.display='none';roundNumber=1;ctScore=tScore=0;credits=800;resetPlayerForRound();spawnRoundOpponents();updateMatchUI();toast('МАТЧ НАЧАЛСЯ · ПЕРВЫЙ ДО 7 ПОБЕД');
  if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();
 });
