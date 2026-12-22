@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>STRIKEPOINT 5.0 — Competitive Foundation</title>
+<title>STRIKEPOINT 5.2 — Audio, Map & Spawn Fix</title>
 <style>
 :root{--gold:#e5b968;--ink:#101713;--panel:rgba(12,20,17,.88);--line:rgba(229,185,104,.45)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151c1a;color:#f4f0e5;font-family:Arial, sans-serif;touch-action:none}
@@ -74,7 +74,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 <small>ПК: WASD — движение · мышь — обзор · Shift — бег · Space — прыжок · ЛКМ — огонь · R — перезарядка · B — магазин · Tab — статистика · M — карта. На телефоне — левый стик и свайп справа.</small>
 </div></div>
 <div id="hud">
- <div id="brand" class="pill">STRIKEPOINT <span style="color:#e5b968">5.0</span></div>
+ <div id="brand" class="pill">STRIKEPOINT <span style="color:#e5b968">5.2</span></div>
  <div id="round" class="pill">INFERNO · AI COMBAT TEST · 3.3</div><div id="enemies" class="pill" style="top:54px;left:14px">ПРОТИВНИКИ: 3</div>
  <div id="health" class="pill">100 HP</div><div id="ammo" class="pill">30 <span style="font-size:12px;color:#b9c1b9">/ 90</span><div style="font-size:10px;color:#d9bd87">AK-STYLE RIFLE</div></div>
  <div id="hint" class="pill">WASD движение · мышь обзор · ЛКМ стрелять · R перезарядка</div>
@@ -493,7 +493,6 @@ document.addEventListener('keydown',e=>{
  keys[e.code]=true;if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='KeyE'&&!e.repeat&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
  if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}
  if(e.code==='KeyR')reload();
- if(e.code==='KeyM'&&!e.repeat)toggleMap();
  if(e.code==='Escape'&&mapOpen)toggleMap(false);
 });
 document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE')defusing=false;});
@@ -664,15 +663,24 @@ function updateEnemies(dt,now){
     }
   }
 }
-// STRIKEPOINT combat audio: synthesized WebAudio cues; no external assets required.
+// STRIKEPOINT combat audio: WebAudio cues unlocked from the Start gesture.
 let spAudio=null,spMaster=null,spSoundEnabled=true,hitmarkerTimer=null,damageFlashTimer=null,stepAudioClock=0;
-function initCombatAudio(){if(spAudio){if(spAudio.state==='suspended')spAudio.resume();return;}const AC=window.AudioContext||window.webkitAudioContext;if(!AC){document.querySelector('#soundStatus').textContent='SOUND: UNSUPPORTED';return;}spAudio=new AC();spMaster=spAudio.createGain();spMaster.gain.value=.22;spMaster.connect(spAudio.destination);}
-function tone(freq,duration,type='sine',volume=.25,slide=0){if(!spAudio||!spSoundEnabled)return;const t=spAudio.currentTime,o=spAudio.createOscillator(),g=spAudio.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(spMaster);o.start(t);o.stop(t+duration+.02);}
-function noiseBurst(duration=.09,volume=.18,filterFreq=1400){if(!spAudio||!spSoundEnabled)return;const n=Math.max(1,Math.floor(spAudio.sampleRate*duration)),b=spAudio.createBuffer(1,n,spAudio.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const src=spAudio.createBufferSource(),f=spAudio.createBiquadFilter(),g=spAudio.createGain();f.type='lowpass';f.frequency.value=filterFreq;g.gain.value=volume;src.buffer=b;src.connect(f);f.connect(g);g.connect(spMaster);src.start();}
-function combatSound(kind){if(!spAudio)return;if(kind==='shot'){noiseBurst(.12,.22,2200);tone(95,.075,'sawtooth',.16,-45);}else if(kind==='hit'){tone(1150,.055,'square',.18,-450);tone(720,.075,'sine',.12,-260);}else if(kind==='kill'){tone(520,.08,'triangle',.16,220);setTimeout(()=>tone(790,.1,'triangle',.14,180),65);}else if(kind==='hurt'){noiseBurst(.16,.16,650);tone(125,.18,'sawtooth',.12,-55);}else if(kind==='reload'){tone(360,.045,'square',.09,-100);setTimeout(()=>tone(520,.05,'square',.08,-140),180);}}
+async function initCombatAudio(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC){document.querySelector('#soundStatus').textContent='SOUND: UNSUPPORTED';return false;}
+ try{
+  if(!spAudio){spAudio=new AC();spMaster=spAudio.createGain();spMaster.gain.value=.42;spMaster.connect(spAudio.destination);}
+  if(spAudio.state!=='running')await spAudio.resume();
+  document.querySelector('#soundStatus').textContent='SOUND: '+(spSoundEnabled?'ON':'OFF');
+  return spAudio.state==='running';
+ }catch(err){document.querySelector('#soundStatus').textContent='SOUND: BLOCKED';return false;}
+}
+function tone(freq,duration,type='sine',volume=.25,slide=0){if(!spAudio||spAudio.state!=='running'||!spSoundEnabled)return;const t=spAudio.currentTime,o=spAudio.createOscillator(),g=spAudio.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(spMaster);o.start(t);o.stop(t+duration+.02);}
+function noiseBurst(duration=.09,volume=.18,filterFreq=1400){if(!spAudio||spAudio.state!=='running'||!spSoundEnabled)return;const n=Math.max(1,Math.floor(spAudio.sampleRate*duration)),b=spAudio.createBuffer(1,n,spAudio.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const src=spAudio.createBufferSource(),f=spAudio.createBiquadFilter(),g=spAudio.createGain();f.type='lowpass';f.frequency.value=filterFreq;g.gain.value=volume;src.buffer=b;src.connect(f);f.connect(g);g.connect(spMaster);src.start();}
+function combatSound(kind){if(!spAudio||spAudio.state!=='running'||!spSoundEnabled)return;if(kind==='shot'){noiseBurst(.105,.32,2500);tone(105,.09,'sawtooth',.23,-55);}else if(kind==='hit'){tone(1150,.065,'square',.2,-450);tone(720,.085,'sine',.16,-260);}else if(kind==='kill'){tone(520,.09,'triangle',.2,220);setTimeout(()=>tone(790,.11,'triangle',.18,180),65);}else if(kind==='hurt'){noiseBurst(.16,.22,650);tone(125,.2,'sawtooth',.16,-55);}else if(kind==='reload'){tone(360,.06,'square',.13,-100);setTimeout(()=>tone(520,.07,'square',.12,-140),180);}}
 function showHitmarker(kill=false){const el=document.querySelector('#hitmarker');el.textContent=kill?'✕':'×';el.style.color=kill?'#ffcf70':'#fff';el.classList.add('show');clearTimeout(hitmarkerTimer);hitmarkerTimer=setTimeout(()=>el.classList.remove('show'),kill?180:110);}
 function showDamageFlash(){const el=document.querySelector('#damageVignette');el.style.opacity='.9';clearTimeout(damageFlashTimer);damageFlashTimer=setTimeout(()=>el.style.opacity='0',170);}
-document.querySelector('#soundStatus').addEventListener('click',()=>{initCombatAudio();spSoundEnabled=!spSoundEnabled;document.querySelector('#soundStatus').textContent='SOUND: '+(spSoundEnabled?'ON':'OFF');});
+document.querySelector('#soundStatus').addEventListener('click',async()=>{if(!spSoundEnabled){spSoundEnabled=true;await initCombatAudio();tone(660,.12,'sine',.18);document.querySelector('#soundStatus').textContent='SOUND: ON';}else{spSoundEnabled=false;document.querySelector('#soundStatus').textContent='SOUND: OFF';}});
 function damageEnemyFromShot(){
  profile.shots=(profile.shots||0)+1;
  const dir=new THREE.Vector3();camera.getWorldDirection(dir);let best=null,bestAlong=45;
@@ -733,8 +741,8 @@ function resetPlayerForRound(){
 }
 function spawnRoundOpponents(){
  for(const e of enemies){e.alive=false;e.root.visible=false;}
- for(const p of [[-12,14],[12,-8],[-13,-5]]){
-  const e=makeEnemy(p[0],p[1],1);e.hp=[70,85,100,115,130][botDifficulty];e.fire=[2.3,1.8,1.45,1.05,.82][botDifficulty];e.isBombCarrier=p[0]===12;
+ for(const p of [[-14,-12],[14,-12],[0,-12]]){
+  const e=makeEnemy(p[0],p[1],1);e.hp=[70,85,100,115,130][botDifficulty];e.fire=[2.3,1.8,1.45,1.05,.82][botDifficulty];e.isBombCarrier=p[0]===14;e.target=new THREE.Vector3(p[0]*.35,0,8);e.lastSeen.set(p[0],0,p[1]);
  }
 }
 function startNextRound(){
@@ -759,7 +767,7 @@ document.querySelector('#nextRound').addEventListener('click',()=>{
 });
 document.querySelector('#trainingReset').addEventListener('click',()=>{resetPlayerForRound();spawnRoundOpponents();roundResolved=false;roundLive=true;toast('УПРАЖНЕНИЕ ПЕРЕЗАПУЩЕНО');});
 document.querySelector('#start').addEventListener('click',()=>{
- initCombatAudio();
+ initCombatAudio().then(ok=>{if(ok){tone(660,.10,'sine',.16);setTimeout(()=>tone(880,.12,'sine',.14),120);}});
  document.querySelector('#menu').style.display='none';roundNumber=1;ctScore=tScore=0;credits=800;resetPlayerForRound();spawnRoundOpponents();updateMatchUI();toast('МАТЧ НАЧАЛСЯ · ПЕРВЫЙ ДО 7 ПОБЕД');
  if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();
 });
@@ -775,7 +783,7 @@ let mapOpen=false;
 function toggleMap(force){
  mapOpen=typeof force==='boolean'?force:!mapOpen;
  mapOverlay.style.display=mapOpen?'grid':'none';
- if(mapOpen){drawTacticalMap(fullMapCtx,fullMapCanvas.width,fullMapCanvas.height,true);}
+ if(mapOpen){requestAnimationFrame(()=>drawTacticalMap(fullMapCtx,fullMapCanvas.width,fullMapCanvas.height,true));}
 }
 document.querySelector('#radarWrap').addEventListener('click',()=>toggleMap());
 document.querySelector('#mapClose').addEventListener('click',()=>toggleMap(false));
