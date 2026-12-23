@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>STRIKEPOINT 5.3 — Tactical Buy Phase & AI Foundation</title>
+<title>STRIKEPOINT 5.4 — Tactical Systems & AI Recovery</title>
 <style>
 :root{--gold:#e5b968;--ink:#101713;--panel:rgba(12,20,17,.88);--line:rgba(229,185,104,.45)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151c1a;color:#f4f0e5;font-family:Arial, sans-serif;touch-action:none}
@@ -538,7 +538,7 @@ function makeEnemy(x,z,team=0){
  const stock=new THREE.Mesh(new THREE.BoxGeometry(.14,.16,.24),woodMat);stock.position.z=.2;gun.add(stock);
  const mag=new THREE.Mesh(new THREE.BoxGeometry(.1,.24,.14),darkMat);mag.position.set(0,-.16,-.18);gun.add(mag);
  const pack=new THREE.Mesh(new THREE.BoxGeometry(.38,.48,.2),enemyMats.gear);pack.position.set(0,1.2,.19);root.add(pack);
- const e={root,limbs,gun,hp:100,state:'patrol',target:navPoints[Math.floor(Math.random()*navPoints.length)].clone(),lastSeen:new THREE.Vector3(x,0,z),think:Math.random(),fire:1+Math.random(),phase:Math.random()*6,team,alive:true,strafe:Math.random()<.5?-1:1,hitFlash:0};enemies.push(e);return e;
+ const e={root,limbs,gun,hp:100,state:'patrol',target:navPoints[Math.floor(Math.random()*navPoints.length)].clone(),lastSeen:new THREE.Vector3(x,0,z),think:Math.random(),fire:1+Math.random(),phase:Math.random()*6,team,alive:true,strafe:Math.random()<.5?-1:1,hitFlash:0,stuckTimer:0,progressClock:0,lastMovePos:new THREE.Vector3(x,0,z)};enemies.push(e);return e;
 }
 makeEnemy(-12,14,0);makeEnemy(12,-8,1);makeEnemy(-13,-5,1);
 function segmentBlocked(a,b){
@@ -640,6 +640,21 @@ function updateEnemies(dt,now){
         if(!found && e.state!=='engage'){e.state='search';e.searchTime=1.2;}
       }
     }
+    // Detect agents that make no meaningful progress over a short window.
+    // Recovery changes their route/state; it never teleports them through geometry.
+    e.progressClock=(e.progressClock||0)+dt;
+    if(e.progressClock>=.8){
+      const progress=e.lastMovePos?pos.distanceTo(e.lastMovePos):1;
+      if(moving&&progress<.16)e.stuckTimer=(e.stuckTimer||0)+e.progressClock;
+      else e.stuckTimer=0;
+      if(e.lastMovePos)e.lastMovePos.copy(pos);else e.lastMovePos=pos.clone();
+      e.progressClock=0;
+      if(e.stuckTimer>=1.2){
+        e.stuckTimer=0;e.strafe=Math.random()<.5?-1:1;
+        if(sees){e.state='flank';chooseWaypoint(e,true);}
+        else{e.state='search';e.searchTime=1.6;chooseWaypoint(e);}
+      }
+    }
     e.phase+=dt*(moving?8.2:1.6);
     for(const l of e.limbs){
       const swing=moving?Math.sin(e.phase+l.phase)*.48:Math.sin(e.phase+l.phase)*.018;
@@ -735,7 +750,7 @@ document.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()
  credits-=price;updateMatchUI();toast('ПОКУПКА ПОДТВЕРЖДЕНА');
 }));
 let trainingButton=document.querySelector('#trainingToggle');
-trainingButton.addEventListener('click',()=>{trainingMode=!trainingMode;roundLive=trainingMode;trainingButton.textContent=trainingMode?'ВЫЙТИ ИЗ ТРЕНИРОВКИ':'ВКЛЮЧИТЬ ТРЕНИРОВКУ';toast(trainingMode?'ТРЕНИРОВКА АКТИВНА':'ТРЕНИРОВКА ЗАВЕРШЕНА');});
+trainingButton.addEventListener('click',()=>{trainingMode=!trainingMode;buyPhaseActive=false;if(trainingMode){roundResolved=false;resetPlayerForRound();spawnRoundOpponents();roundLive=true;closeHub();}else{roundLive=false;firing=false;}trainingButton.textContent=trainingMode?'ВЫЙТИ ИЗ ТРЕНИРОВКИ':'ВКЛЮЧИТЬ ТРЕНИРОВКУ';toast(trainingMode?'ТРЕНИРОВКА АКТИВНА':'ТРЕНИРОВКА ЗАВЕРШЕНА');});
 function resetPlayerForRound(){
  beginBombRound();player.pos.set(0,1.68,24);player.vel.set(0,0,0);playerHP=100;document.querySelector('#health').textContent='100 HP'+(armor?' · '+armor+' ARMOR':'');
  ammo=weapon==='precision'?10:weapon==='pistol'?15:30;reserve=weapon==='precision'?30:weapon==='pistol'?45:90;reloading=false;firing=false;
@@ -749,6 +764,7 @@ function spawnRoundOpponents(){
 }
 function beginBuyPhase(){
  buyPhaseActive=true;buyPhaseRemaining=12;roundLive=false;firing=false;defusing=false;
+ for(const k in keys)keys[k]=false;stickX=0;stickY=0;
  document.querySelector('#gameHub').style.display='grid';setPane('buy');updateMatchUI();
  toast('ФАЗА ЗАКУПКИ — 12 СЕКУНД');
 }
@@ -772,7 +788,7 @@ document.querySelector('#nextRound').addEventListener('click',()=>{
   document.querySelector('#menu').style.display='grid';document.querySelector('#scoreboard').style.display='none';return;
  }startNextRound();
 });
-document.querySelector('#trainingReset').addEventListener('click',()=>{resetPlayerForRound();spawnRoundOpponents();roundResolved=false;roundLive=true;toast('УПРАЖНЕНИЕ ПЕРЕЗАПУЩЕНО');});
+document.querySelector('#trainingReset').addEventListener('click',()=>{buyPhaseActive=false;closeHub();resetPlayerForRound();spawnRoundOpponents();roundResolved=false;roundLive=true;trainingMode=true;toast('УПРАЖНЕНИЕ ПЕРЕЗАПУЩЕНО');});
 document.querySelector('#start').addEventListener('click',()=>{
  initCombatAudio().then(ok=>{if(ok){tone(660,.10,'sine',.16);setTimeout(()=>tone(880,.12,'sine',.14),120);}});
  document.querySelector('#menu').style.display='none';roundNumber=1;ctScore=tScore=0;credits=800;resetPlayerForRound();spawnRoundOpponents();beginBuyPhase();updateMatchUI();
