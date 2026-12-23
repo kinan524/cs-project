@@ -35,6 +35,10 @@ jobs:
               "function throwSmokeGrenade",
               "function updateSmokeClouds",
               "pointercancel",
+              "function throwFragGrenade",
+              "function throwFlashGrenade",
+              "function updateThrownGrenades",
+              "e.blindUntil",
           ]
           missing = [item for item in required if item not in html]
           if missing:
