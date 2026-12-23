@@ -30,6 +30,11 @@ jobs:
               "function updateEnemies",
               "function updateBombObjective",
               "function drawTacticalMap",
+              "function findPathFirstStep",
+              "function updateFootsteps",
+              "function throwSmokeGrenade",
+              "function updateSmokeClouds",
+              "pointercancel",
           ]
           missing = [item for item in required if item not in html]
           if missing:
