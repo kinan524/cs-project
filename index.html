@@ -70,6 +70,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 <div class="feature"><b>АНИМАЦИИ</b>Оружие, руки и живые противники</div>
 <div class="feature"><b>ПРОТИВНИКИ</b>Групповая тактика, фланги и поиск</div>
 <div class="feature"><b>СТОРОНА</b><select id="roleSelect"><option value="CT">CT · ЗАЩИТА</option><option value="T">T · АТАКА</option></select></div>
+<div class="feature"><b>КАРТА</b><select id="mapSelect"><option value="NIGHTFALL">NIGHTFALL · НОЧНОЙ ПОРТ</option><option value="ITALIAN">ITALIAN QUARTER · ДЕНЬ</option></select></div>
 </div>
 <div class="sub" style="margin:8px 0 12px">НОВАЯ КАРТА: NIGHTFALL · ЗАБРОШЕННЫЙ ПОРТОВЫЙ РАЙОН</div><button id="start">НАЧАТЬ МАТЧ</button>
 <small>ПК: WASD — движение · мышь — обзор · Shift — бег · Ctrl — присесть · Space — прыжок · ЛКМ — огонь · G дым · H осколочная · J флэш · E установка/обезвреживание · R перезарядка · B магазин · M карта. Телефон: стик, свайп, кнопки гранаты и E.</small>
@@ -430,7 +431,9 @@ for(const [x,z] of [[-7,-17.2],[7,-17.2],[-7,28],[7,28],[-20,8],[20,3]]){
 }
 
 // ===== STRIKEPOINT NIGHTFALL: complete night-port map rebuild =====
-for(const obj of [...scene.children])if(obj!==sun&&obj!==fill&&obj!==hemi)scene.remove(obj);
+const italianWorldObjects=scene.children.filter(obj=>obj!==sun&&obj!==fill&&obj!==hemi);
+const italianColliders=colliders.map(c=>({...c}));
+for(const obj of italianWorldObjects)scene.remove(obj);
 colliders.length=0;
 scene.background=new THREE.Color(0x07111f);
 scene.fog=new THREE.Fog(0x07111f,30,82);
@@ -491,6 +494,18 @@ parkedCar(-10,3,Math.PI/2,0x263e49);parkedCar(10,-6,0,0x4c555c);
 for(const [x,z] of [[-18,8],[18,-1],[-4,22],[5,-16]]){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,5,10),nightMetal);pipe.rotation.z=Math.PI/2;pipe.position.y=3.7;g.add(pipe);for(let dx=-2;dx<=2;dx+=2)box(x+dx,3.45,z,.18,.55,.18,hazardMat,false);}
 const nightNavPoints=[[-16,21],[-13,12],[-16,3],[-13,-10],[-8,-13],[-3,-8],[0,-14],[4,-6],[10,-12],[16,-8],[16,2],[12,9],[15,19],[5,22],[0,14],[-6,16],[-9,7],[8,4],[2,0],[-2,3]];
 // ===== END NIGHTFALL WORLD =====
+const nightWorldObjects=scene.children.filter(obj=>obj!==sun&&obj!==fill&&obj!==hemi);
+const nightColliders=colliders.map(c=>({...c}));
+let activeMapName='NIGHTFALL';
+function setActiveMap(which){
+ for(const obj of [...italianWorldObjects,...nightWorldObjects])if(obj.parent===scene)scene.remove(obj);
+ const useItalian=which==='ITALIAN',objects=useItalian?italianWorldObjects:nightWorldObjects,solids=useItalian?italianColliders:nightColliders;
+ for(const obj of objects)scene.add(obj);
+ colliders.length=0;colliders.push(...solids.map(c=>({...c})));
+ if(useItalian){activeMapName='ITALIAN QUARTER';scene.background.setHex(0x9bb0b0);scene.fog=new THREE.Fog(0x9bb0b0,24,92);hemi.color.setHex(0xcfe3e5);hemi.groundColor.setHex(0x51402c);hemi.intensity=2;sun.color.setHex(0xffe0ad);sun.intensity=3;sun.castShadow=true;fill.color.setHex(0x9dbbd1);fill.intensity=.65;renderer.toneMappingExposure=1.18;}
+ else{activeMapName='NIGHTFALL';scene.background.setHex(0x07111f);scene.fog=new THREE.Fog(0x07111f,30,82);hemi.color.setHex(0x273b58);hemi.groundColor.setHex(0x080d18);hemi.intensity=.48;sun.color.setHex(0x8299c4);sun.intensity=.24;sun.castShadow=false;fill.color.setHex(0x41658e);fill.intensity=.28;renderer.toneMappingExposure=1.28;}
+ document.querySelector('#mapTitle').textContent=activeMapName+' · A / B';document.querySelector('#round').textContent=activeMapName+' · '+ctScore+' : '+tScore+' · РАУНД '+roundNumber;
+}
 // Viewmodel: rifle, hands, sleeves, details
 const viewmodel=new THREE.Group();camera.add(viewmodel);scene.add(camera);
 const vm=new THREE.Group();viewmodel.add(vm);vm.position.set(.32,-.29,-.58);vm.rotation.set(-.04,-.05,0);
@@ -877,7 +892,7 @@ function updateObjectiveHUD(){const el=document.querySelector('#objectiveHUD');i
 function beginBombRound(){roundClock=100;bombClock=0;plantClock=0;defuseClock=0;defusing=false;plantProgress=0;plantedSite='';bombState='carried';if(bombVisual){scene.remove(bombVisual);bombVisual=null;}bombSite.copy(playerRole==='CT'?bombSites.B:bombSites.A);roundStartAt=performance.now();updateObjectiveHUD();}
 function updateMatchUI(){
  document.querySelector('#matchBanner').textContent=`РАУНД ${Math.min(roundNumber,13)}/13 · CT ${ctScore} : ${tScore} T · $${credits}`;
- document.querySelector('#round').textContent=`NIGHTFALL · ${ctScore} : ${tScore} · РАУНД ${roundNumber}`;
+ document.querySelector('#round').textContent=`${activeMapName} · ${ctScore} : ${tScore} · РАУНД ${roundNumber}`;
  document.querySelector('#economyLine').textContent=`Деньги: ${credits} · Броня: ${armor}${helmetOwned?' + шлем':''} · Дым: ${smokeCount} · Оскол.: ${fragCount} · Флэш: ${flashCount}`;updateObjectiveHUD();
  document.querySelector('#profileSummary').textContent=`${profile.nickname} · Уровень ${1+Math.floor(profile.xp/500)} · ${profile.xp} XP`;
  document.querySelector('#statMatches').textContent=profile.matches;document.querySelector('#statWL').textContent=`${profile.wins} / ${profile.losses}`;
@@ -947,7 +962,7 @@ document.querySelector('#nextRound').addEventListener('click',()=>{
 });
 document.querySelector('#trainingReset').addEventListener('click',()=>{buyPhaseActive=false;closeHub();resetPlayerForRound();spawnRoundOpponents();roundResolved=false;roundLive=true;trainingMode=true;trainingButton.textContent='ВЫЙТИ ИЗ ТРЕНИРОВКИ';toast('УПРАЖНЕНИЕ ПЕРЕЗАПУЩЕНО');});
 document.querySelector('#start').addEventListener('click',()=>{
- playerRole=document.querySelector('#roleSelect').value;
+ playerRole=document.querySelector('#roleSelect').value;setActiveMap(document.querySelector('#mapSelect').value);
  initCombatAudio().then(ok=>{if(ok){tone(660,.10,'sine',.16);setTimeout(()=>tone(880,.12,'sine',.14),120);}});
  document.querySelector('#menu').style.display='none';roundNumber=1;ctScore=tScore=0;credits=800;resetPlayerForRound();spawnRoundOpponents();beginBuyPhase();updateMatchUI();
  if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();
