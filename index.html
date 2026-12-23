@@ -91,7 +91,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
  <div class="hubItem"><b>PRECISION RIFLE</b>Точная винтовка · $4750 · 80 урона<button data-buy="precision">КУПИТЬ / ВЫБРАТЬ</button></div>
  <div class="hubItem"><b>БРОНЕЖИЛЕТ</b>Снижает входящий урон · $650<button data-buy="armor">КУПИТЬ</button></div>
  <div class="hubItem"><b>ШЛЕМ</b>Дополнительная защита · $350<button data-buy="helmet">КУПИТЬ</button></div>
- <div class="hubItem"><b>ДЫМОВАЯ ГРАНАТА</b>Инвентарь · $300<button data-buy="smoke">КУПИТЬ</button></div></div></section>
+ <div class="hubItem"><b>ДЫМОВАЯ ГРАНАТА</b>Скрывает перемещения · $300<button data-buy="smoke">КУПИТЬ</button></div></div></section>
  <section class="hubPane" id="pane-profile"><div class="hubGrid"><div class="hubItem"><b>НИКНЕЙМ</b><input id="nicknameInput" maxlength="18" value="OPERATIVE"><button id="saveNick">СОХРАНИТЬ</button></div><div class="hubItem"><b>ЛОКАЛЬНЫЙ ПРОФИЛЬ</b><div id="profileSummary">Уровень 1 · 0 XP</div><small>Данные хранятся в этом браузере.</small></div></div></section>
  <section class="hubPane" id="pane-settings"><div class="hubGrid">
  <div class="hubItem"><b>ГРАФИКА</b><select id="qualitySelect"><option>Low</option><option selected>Medium</option><option>High</option><option>Ultra</option></select></div>
@@ -492,7 +492,7 @@ function movePlayer(dt){
 function look(dx,dy){player.yaw-=dx*.0022;player.pitch-=dy*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.35,1.35)}
 document.addEventListener('keydown',e=>{
  keys[e.code]=true;if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='KeyE'&&!e.repeat&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
- if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=true;
+ if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=true;if(e.code==='KeyG'&&!e.repeat)throwSmokeGrenade();
  if(e.code==='KeyR')reload();
  if(e.code==='Escape'&&mapOpen)toggleMap(false);
 });
@@ -574,7 +574,11 @@ function chooseWaypoint(e,flank=false){
  for(const goal of candidates){const stepPoint=findPathFirstStep(e.root.position,goal);if(stepPoint){e.goal=goal.clone();e.target=stepPoint;return;}}
  e.state='search';e.searchTime=1.2;e.target=e.lastSeen.clone();
 }
-function canSeePlayer(e){const a=e.root.position.clone().add(new THREE.Vector3(0,1.55,0)),b=player.pos.clone().add(new THREE.Vector3(0,-.15,0));const dist=a.distanceTo(b);if(dist>31)return false;return !segmentBlocked(a,b);}
+const smokeClouds=[];
+function canSeePlayer(e){const a=e.root.position.clone().add(new THREE.Vector3(0,1.55,0)),b=player.pos.clone().add(new THREE.Vector3(0,-.15,0));const dist=a.distanceTo(b);if(dist>31||segmentBlocked(a,b))return false;for(const c of smokeClouds){if(c.life>0&&distancePointToSegment(c.group.position,a,b)<c.radius)return false;}return true;}
+function distancePointToSegment(p,a,b){const ab=b.clone().sub(a),t=THREE.MathUtils.clamp(p.clone().sub(a).dot(ab)/Math.max(.0001,ab.lengthSq()),0,1);return p.distanceTo(a.clone().addScaledVector(ab,t));}
+function throwSmokeGrenade(){if(!roundLive||buyPhaseActive){toast('ГРАНАТЫ ДОСТУПНЫ ВО ВРЕМЯ РАУНДА');return;}if(smokeCount<=0){toast('НЕТ ДЫМОВЫХ ГРАНАТ');return;}smokeCount--;const dir=new THREE.Vector3();camera.getWorldDirection(dir);const pos=player.pos.clone().addScaledVector(dir,5);pos.y=.12;const group=new THREE.Group();group.position.copy(pos);scene.add(group);const mat=new THREE.MeshStandardMaterial({color:0xb8c3c0,transparent:true,opacity:.18,roughness:1,depthWrite:false});for(let i=0;i<9;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.9+Math.random()*.55,10,8),mat);puff.position.set((Math.random()-.5)*3.1,.5+Math.random()*1.5,(Math.random()-.5)*3.1);group.add(puff);}smokeClouds.push({group,mat,life:9,radius:3.4});updateMatchUI();toast('ДЫМОВАЯ ГРАНАТА — 9 СЕКУНД');}
+function updateSmokeClouds(dt){for(let i=smokeClouds.length-1;i>=0;i--){const c=smokeClouds[i];c.life-=dt;c.mat.opacity=.18*Math.min(1,c.life/1.5);c.group.scale.setScalar(1+Math.sin((9-c.life)*2)*.025);if(c.life<=0){scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});c.mat.dispose();smokeClouds.splice(i,1);}}}
 let playerCampTime=0,playerSampleClock=0;
 const playerSamplePos=new THREE.Vector3();
 function updateEnemies(dt,now){
@@ -770,7 +774,7 @@ function beginBombRound(){roundClock=100;bombClock=0;plantClock=0;defuseClock=0;
 function updateMatchUI(){
  document.querySelector('#matchBanner').textContent=`РАУНД ${Math.min(roundNumber,13)}/13 · CT ${ctScore} : ${tScore} T · $${credits}`;
  document.querySelector('#round').textContent=`INFERNO · ${ctScore} : ${tScore} · РАУНД ${roundNumber}`;
- document.querySelector('#economyLine').textContent=`Деньги: $${credits} · Броня: ${armor}${helmetOwned?' + шлем':''} · Дым: ${smokeCount}`;updateObjectiveHUD();
+ document.querySelector('#economyLine').textContent=`Деньги: ${credits} · Броня: ${armor}${helmetOwned?' + шлем':''} · Дым: ${smokeCount} · G — бросить`;updateObjectiveHUD();
  document.querySelector('#profileSummary').textContent=`${profile.nickname} · Уровень ${1+Math.floor(profile.xp/500)} · ${profile.xp} XP`;
  document.querySelector('#statMatches').textContent=profile.matches;document.querySelector('#statWL').textContent=`${profile.wins} / ${profile.losses}`;
  document.querySelector('#statKills').textContent=profile.kills;document.querySelector('#statAccuracy').textContent=profile.shots?Math.round(profile.hits/profile.shots*100)+'%':'—';
@@ -784,7 +788,7 @@ document.addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat){e.prevent
 document.querySelector('#saveNick').addEventListener('click',()=>{profile.nickname=(document.querySelector('#nicknameInput').value.trim()||'OPERATIVE').slice(0,18);saveProfile();updateMatchUI();toast('ПРОФИЛЬ СОХРАНЁН');});
 document.querySelector('#applySettings').addEventListener('click',()=>{
  botDifficulty=Number(document.querySelector('#difficultySelect').value);const q=document.querySelector('#qualitySelect').value;
- const ratios={Low:.85,Medium:1.15,High:1.5,Ultra:1.8};renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.1:ratios[q]));renderer.setSize(innerWidth,innerHeight);
+ const ratios={Low:.85,Medium:1.15,High:1.5,Ultra:1.8};renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.1:ratios[q]));renderer.shadowMap.enabled=q!=='Low';sun.castShadow=q!=='Low';sun.shadow.mapSize.set(q==='Ultra'?2048:q==='High'?1536:1024,q==='Ultra'?2048:q==='High'?1536:1024);renderer.setSize(innerWidth,innerHeight);
  const ch=document.querySelector('#crosshair');ch.style.color=document.querySelector('#crossColor').value;ch.style.fontSize=document.querySelector('#crossSize').value+'px';
  document.querySelector('#mobile').style.opacity=Number(document.querySelector('#mobileOpacity').value)/100;profile.volume=Number(document.querySelector('#volumeRange').value);saveProfile();toast('НАСТРОЙКИ ПРИМЕНЕНЫ');
 });
@@ -921,7 +925,7 @@ function updateBombObjective(dt){
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033),now=performance.now();
  if(buyPhaseActive){buyPhaseRemaining=Math.max(0,buyPhaseRemaining-dt);document.querySelector('#matchBanner').textContent=`РАУНД ${roundNumber}/13 · ФАЗА ЗАКУПКИ · ${Math.ceil(buyPhaseRemaining)}с · ${credits}`;if(buyPhaseRemaining<=0){buyPhaseActive=false;roundLive=true;closeHub();toast('РАУНД НАЧАЛСЯ — УДАЧИ');updateMatchUI();}}
- const moving=movePlayer(dt);if(roundLive)updateEnemies(dt,now);updateBombObjective(dt);updateTacticalMaps();
+ const moving=movePlayer(dt);if(roundLive)updateEnemies(dt,now);updateSmokeClouds(dt);updateBombObjective(dt);updateTacticalMaps();
  if(roundLive&&!trainingMode&&!roundResolved&&enemies.filter(e=>e.alive).length===0)resolveRound(true,'Все противники устранены');document.querySelector('#enemies').textContent='ПРОТИВНИКИ: '+enemies.filter(e=>e.alive).length;
  if(firing&&now-shotAt>105)shoot(now);
  if(reloading){vm.userData.reload=(vm.userData.reload||0)+dt;if(vm.userData.reload>1.45){const magSize=weapon==='precision'?10:weapon==='pistol'?15:30;const n=Math.min(magSize-ammo,reserve);ammo+=n;reserve-=n;reloading=false;vm.userData.reload=0;document.querySelector('#ammo').innerHTML=`${ammo} <span style="font-size:12px;color:#b9c1b9">/ ${reserve}</span><div style="font-size:10px;color:#d9bd87">${weapon.toUpperCase()}</div>`}}
