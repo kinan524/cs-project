@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>STRIKEPOINT 5.4 — Tactical Systems & AI Recovery</title>
+<title>STRIKEPOINT 2.0 — Tactical FPS</title>
 <style>
 :root{--gold:#e5b968;--ink:#101713;--panel:rgba(12,20,17,.88);--line:rgba(229,185,104,.45)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151c1a;color:#f4f0e5;font-family:Arial, sans-serif;touch-action:none}
@@ -60,7 +60,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 </head>
 <body>
 <div id="menu"><div class="card">
-<div class="eyebrow">TACTICAL FPS · COMPETITIVE FOUNDATION 5.3</div>
+<div class="eyebrow">TACTICAL FPS · STRIKEPOINT 2.0</div>
 <div class="logo">STRIKE<span>POINT</span></div>
 <div class="sub">Соревновательная основа STRIKEPOINT: тактическая карта, бой с ИИ, раунды, экономика, магазин и локальный профиль.</div>
 <div class="features">
@@ -71,10 +71,10 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 <div class="feature"><b>ПРОТИВНИКИ</b>Патруль, поиск, фланг и бой</div>
 </div>
 <button id="start">НАЧАТЬ МАТЧ</button>
-<small>ПК: WASD — движение · мышь — обзор · Shift — бег · Space — прыжок · ЛКМ — огонь · R — перезарядка · B — магазин · Tab — статистика · M — карта. На телефоне — левый стик и свайп справа.</small>
+<small>ПК: WASD — движение · мышь — обзор · Shift — бег · Ctrl — присесть · Space — прыжок · ЛКМ — огонь · R — перезарядка · B — магазин · Tab — статистика · M — карта. На телефоне — левый стик и свайп справа.</small>
 </div></div>
 <div id="hud">
- <div id="brand" class="pill">STRIKEPOINT <span style="color:#e5b968">5.3</span></div>
+ <div id="brand" class="pill">STRIKEPOINT <span style="color:#e5b968">2.0</span></div>
  <div id="round" class="pill">INFERNO · AI COMBAT TEST · 3.3</div><div id="enemies" class="pill" style="top:54px;left:14px">ПРОТИВНИКИ: 3</div>
  <div id="health" class="pill">100 HP</div><div id="ammo" class="pill">30 <span style="font-size:12px;color:#b9c1b9">/ 90</span><div style="font-size:10px;color:#d9bd87">AK-STYLE RIFLE</div></div>
  <div id="hint" class="pill">WASD движение · мышь обзор · ЛКМ стрелять · R перезарядка</div>
@@ -477,7 +477,7 @@ function movePlayer(dt){
  if(keys.KeyW)wish.add(f);if(keys.KeyS)wish.sub(f);if(keys.KeyD)wish.add(r);if(keys.KeyA)wish.sub(r);
  wish.add(new THREE.Vector3(stickX,0,stickY).applyAxisAngle(new THREE.Vector3(0,1,0),player.yaw));
  if(wish.lengthSq()>0)wish.normalize();
- const speed=(keys.ShiftLeft?7.2:4.7);
+ const speed=keys.Crouch?2.45:(keys.ShiftLeft?7.2:4.7);
  player.vel.x=THREE.MathUtils.damp(player.vel.x,wish.x*speed,12,dt);
  player.vel.z=THREE.MathUtils.damp(player.vel.z,wish.z*speed,12,dt);
  player.vel.y-=18*dt;
@@ -486,17 +486,17 @@ function movePlayer(dt){
  if(!collides(player.pos.x,nz))player.pos.z=nz;else player.vel.z=0;
  player.pos.y+=player.vel.y*dt;if(player.pos.y<1.68){player.pos.y=1.68;player.vel.y=0;player.onGround=true}
  player.pos.x=THREE.MathUtils.clamp(player.pos.x,-19.2,19.2);player.pos.z=THREE.MathUtils.clamp(player.pos.z,-16.5,27.5);
- camera.position.copy(player.pos);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+ camera.position.copy(player.pos);camera.position.y-=keys.Crouch?.42:0;camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
  return wish.lengthSq()>0;
 }
 function look(dx,dy){player.yaw-=dx*.0022;player.pitch-=dy*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.35,1.35)}
 document.addEventListener('keydown',e=>{
  keys[e.code]=true;if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='KeyE'&&!e.repeat&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
- if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}
+ if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=true;
  if(e.code==='KeyR')reload();
  if(e.code==='Escape'&&mapOpen)toggleMap(false);
 });
-document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE')defusing=false;});
+document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=false;if(e.code==='KeyE')defusing=false;});
 renderer.domElement.addEventListener('click',()=>{if(!document.pointerLockElement&&document.querySelector('#menu').style.display==='none')renderer.domElement.requestPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>locked=!!document.pointerLockElement);
 document.addEventListener('mousemove',e=>{if(locked)look(e.movementX,e.movementY)});
@@ -505,7 +505,7 @@ document.addEventListener('mouseup',()=>firing=false);
 function reload(){const magSize=weapon==='precision'?10:weapon==='pistol'?15:30;if(reloading||ammo===magSize||reserve<=0)return;reloading=true;vm.userData.reload=0;combatSound('reload');toast('ПЕРЕЗАРЯДКА');}
 document.querySelector('#reloadBtn').addEventListener('click',reload);
 document.querySelector('#fireBtn').addEventListener('pointerdown',()=>firing=true);
-document.querySelector('#fireBtn').addEventListener('pointerup',()=>firing=false);
+document.querySelector('#fireBtn').addEventListener('pointerup',()=>firing=false);document.querySelector('#fireBtn').addEventListener('pointercancel',()=>firing=false);document.querySelector('#fireBtn').addEventListener('lostpointercapture',()=>firing=false);
 let stickX=0,stickY=0;const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let stickId=null;
 stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);});
 stick.addEventListener('pointermove',e=>{if(e.pointerId!==stickId)return;const b=stick.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;let dx=(e.clientX-cx)/48,dy=(e.clientY-cy)/48;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}stickX=dx;stickY=dy;nub.style.transform=`translate(${dx*30}px,${dy*30}px)`});
@@ -545,11 +545,34 @@ function segmentBlocked(a,b){
  const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);const steps=Math.max(2,Math.ceil(len/.45));
  for(let i=1;i<steps;i++){const t=i/steps;if(collides(a.x+dx*t,a.z+dz*t))return true;}return false;
 }
+// Grid-based local path planner. Every waypoint is collision-checked; agents never snap/teleport.
+function findPathFirstStep(from,to){
+ const step=1.5,minX=-18.5,maxX=18.5,minZ=-15.5,maxZ=26.5;
+ const cell=(x,z)=>({x:THREE.MathUtils.clamp(Math.round((x-minX)/step),0,Math.floor((maxX-minX)/step)),z:THREE.MathUtils.clamp(Math.round((z-minZ)/step),0,Math.floor((maxZ-minZ)/step))});
+ const world=(c)=>({x:minX+c.x*step,z:minZ+c.z*step});
+ const key=(c)=>c.x+','+c.z;
+ let start=cell(from.x,from.z),goal=cell(to.x,to.z);
+ const open=(c)=>{const p=world(c);return !collides(p.x,p.z)};
+ if(!open(start)){let found=null;for(let r=1;r<=3&&!found;r++)for(let dx=-r;dx<=r&&!found;dx++)for(let dz=-r;dz<=r;dz++){const c={x:start.x+dx,z:start.z+dz};if(c.x>=0&&c.z>=0&&c.x<=Math.floor((maxX-minX)/step)&&c.z<=Math.floor((maxZ-minZ)/step)&&open(c)){found=c;break;}}if(found)start=found;}
+ if(!open(goal)){let found=null;for(let r=1;r<=3&&!found;r++)for(let dx=-r;dx<=r&&!found;dx++)for(let dz=-r;dz<=r;dz++){const c={x:goal.x+dx,z:goal.z+dz};if(c.x>=0&&c.z>=0&&c.x<=Math.floor((maxX-minX)/step)&&c.z<=Math.floor((maxZ-minZ)/step)&&open(c)){found=c;break;}}if(found)goal=found;}
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],queue=[start],came=new Map([[key(start),null]]);
+ for(let qi=0;qi<queue.length&&queue.length<1800;qi++){
+  const cur=queue[qi];if(key(cur)===key(goal))break;
+  for(const [dx,dz] of dirs){const n={x:cur.x+dx,z:cur.z+dz},k=key(n);if(n.x<0||n.z<0||n.x>Math.floor((maxX-minX)/step)||n.z>Math.floor((maxZ-minZ)/step)||came.has(k)||!open(n))continue;
+   if(dx&&dz&&(!open({x:cur.x+dx,z:cur.z})||!open({x:cur.x,z:cur.z+dz})))continue;
+   came.set(k,key(cur));queue.push(n);
+  }
+ }
+ if(!came.has(key(goal)))return null;
+ let cursor=goal,prev=came.get(key(cursor));while(prev&&prev!==key(start)){const [x,z]=prev.split(',').map(Number);cursor={x,z};prev=came.get(prev);}
+ const p=world(cursor);return new THREE.Vector3(p.x,0,p.z);
+}
 function chooseWaypoint(e,flank=false){
- const candidates=navPoints.filter(p=>Math.hypot(p.x-e.root.position.x,p.z-e.root.position.z)>3&&!segmentBlocked(e.root.position,p));
- if(!candidates.length){e.target=navPoints[Math.floor(Math.random()*navPoints.length)].clone();return;}
- if(flank){candidates.sort((a,b)=>{const da=a.distanceTo(player.pos),db=b.distanceTo(player.pos);return da-db});e.target=candidates[Math.min(candidates.length-1,Math.floor(candidates.length*.35))].clone();}
- else e.target=candidates[Math.floor(Math.random()*Math.min(5,candidates.length))].clone();
+ const candidates=navPoints.filter(p=>Math.hypot(p.x-e.root.position.x,p.z-e.root.position.z)>3);
+ if(flank)candidates.sort((a,b)=>a.distanceTo(player.pos)-b.distanceTo(player.pos));
+ else candidates.sort((a,b)=>a.distanceTo(e.root.position)-b.distanceTo(e.root.position));
+ for(const goal of candidates){const stepPoint=findPathFirstStep(e.root.position,goal);if(stepPoint){e.goal=goal.clone();e.target=stepPoint;return;}}
+ e.state='search';e.searchTime=1.2;e.target=e.lastSeen.clone();
 }
 function canSeePlayer(e){const a=e.root.position.clone().add(new THREE.Vector3(0,1.55,0)),b=player.pos.clone().add(new THREE.Vector3(0,-.15,0));const dist=a.distanceTo(b);if(dist>31)return false;return !segmentBlocked(a,b);}
 let playerCampTime=0,playerSampleClock=0;
@@ -607,10 +630,13 @@ function updateEnemies(dt,now){
       else if(dist<5)desired.copy(toPlayer).normalize().negate();
       else desired.set(-toPlayer.z,0,toPlayer.x).multiplyScalar(e.strafe);
     }else{
-      const delta=e.target.clone().sub(pos);delta.y=0;
+      let delta=e.target.clone().sub(pos);delta.y=0;
       if(delta.length()<.85){
         if(e.state==='flank')e.state='engage';else chooseWaypoint(e);
-      }else desired.copy(delta.normalize());
+      }else{
+        if(segmentBlocked(pos,e.target)){const next=findPathFirstStep(pos,e.goal||e.target);if(next){e.target.copy(next);delta=e.target.clone().sub(pos);}}
+        desired.copy(delta.normalize());
+      }
     }
     // Separation influences steering before movement; never teleports agents after movement.
     const separation=new THREE.Vector3();
@@ -718,6 +744,16 @@ function damageEnemyFromShot(){
 
 function shoot(now){if(now-shotAt<(weapon==='precision'?650:weapon==='pistol'?260:105)||reloading||!roundLive||buyPhaseActive)return;if(ammo<=0){toast('НЕТ ПАТРОНОВ — R');shotAt=now;return}ammo--;shotAt=now;vm.userData.recoil=.12;combatSound('shot');damageEnemyFromShot();document.querySelector('#ammo').innerHTML=`${ammo} <span style="font-size:12px;color:#b9c1b9">/ ${reserve}</span><div style="font-size:10px;color:#d9bd87">${weapon.toUpperCase()}</div>`}
 
+
+
+// Procedural footstep layer: cadence follows movement speed and remains silent in menus.
+function updateFootsteps(dt,moving){
+ if(!spAudio||spAudio.state!=='running'||!spSoundEnabled||!roundLive||!moving){stepAudioClock=0;return;}
+ stepAudioClock-=dt;if(stepAudioClock>0)return;
+ stepAudioClock=keys.ShiftLeft?.31:keys.Crouch?.62:.43;
+ const low=keys.Crouch?95:keys.ShiftLeft?145:118;
+ tone(low,.045,'triangle',.055,-28);noiseBurst(.035,.035,keys.ShiftLeft?520:360);
+}
 
 // ===== STRIKEPOINT 5.0: match loop, economy and local profile =====
 const profileKey='strikepoint_profile_v4';
@@ -889,7 +925,7 @@ function animate(){
  if(roundLive&&!trainingMode&&!roundResolved&&enemies.filter(e=>e.alive).length===0)resolveRound(true,'Все противники устранены');document.querySelector('#enemies').textContent='ПРОТИВНИКИ: '+enemies.filter(e=>e.alive).length;
  if(firing&&now-shotAt>105)shoot(now);
  if(reloading){vm.userData.reload=(vm.userData.reload||0)+dt;if(vm.userData.reload>1.45){const magSize=weapon==='precision'?10:weapon==='pistol'?15:30;const n=Math.min(magSize-ammo,reserve);ammo+=n;reserve-=n;reloading=false;vm.userData.reload=0;document.querySelector('#ammo').innerHTML=`${ammo} <span style="font-size:12px;color:#b9c1b9">/ ${reserve}</span><div style="font-size:10px;color:#d9bd87">${weapon.toUpperCase()}</div>`}}
- walkTime+=dt*(moving?10:2.2);const bob=moving?1:0;
+ walkTime+=dt*(moving?10:2.2);const bob=moving?1:0;updateFootsteps(dt,moving);
  const recoil=THREE.MathUtils.damp(vm.userData.recoil||0,0,12,dt);vm.userData.recoil=recoil;
  const reloadT=vm.userData.reload||0;const reloadDip=reloading?Math.sin(Math.min(1,reloadT/1.45)*Math.PI)*.34:0;
  viewmodel.position.y=Math.sin(walkTime)*.009*bob-reloadDip-recoil*.5;
