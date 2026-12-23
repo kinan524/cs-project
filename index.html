@@ -76,9 +76,9 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 </div></div>
 <div id="hud">
  <div id="brand" class="pill">STRIKEPOINT <span style="color:#e5b968">2.0</span></div>
- <div id="round" class="pill">INFERNO · AI COMBAT TEST · 3.3</div><div id="enemies" class="pill" style="top:54px;left:14px">ПРОТИВНИКИ: 3</div>
+ <div id="round" class="pill">NIGHTFALL · PORT DISTRICT</div><div id="enemies" class="pill" style="top:54px;left:14px">ПРОТИВНИКИ: 6</div>
  <div id="health" class="pill">100 HP</div><div id="ammo" class="pill">30 <span style="font-size:12px;color:#b9c1b9">/ 90</span><div style="font-size:10px;color:#d9bd87">AK-STYLE RIFLE</div></div>
- <div id="hint" class="pill">WASD движение · мышь обзор · ЛКМ стрелять · R перезарядка</div>
+ <div id="hint" class="pill">WASD · ЛКМ · G/H/J ГРАНАТЫ · E C4 · R ПЕРЕЗАРЯДКА</div>
  <div id="crosshair">+</div><div id="hitmarker">×</div><div id="damageVignette"></div><div id="soundStatus">SOUND: ON</div>
 </div>
 <div id="toast"></div><div id="flashOverlay" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:18;transition:opacity .08s"></div>
@@ -110,7 +110,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 <div id="mapOverlay">
  <div id="mapPanel">
   <canvas id="fullMap" width="900" height="900"></canvas>
-  <div id="mapTitle">STRIKEPOINT · ТАКТИЧЕСКАЯ КАРТА</div>
+  <div id="mapTitle">NIGHTFALL · PORT DISTRICT · A / B</div>
   <button id="mapClose" aria-label="Закрыть карту">×</button>
  </div>
 </div>
@@ -917,7 +917,7 @@ function spawnRoundOpponents(){
  const defenderSpawns=[[-15,-13],[-9,-14],[0,-14],[9,-14],[15,-13],[0,-7]];
  const attackerSpawns=[[-15,22],[-9,23],[0,23],[9,23],[15,22],[0,16]];
  const spawns=playerRole==='T'?defenderSpawns:attackerSpawns;
- spawns.forEach((p,i)=>{const e=makeEnemy(p[0],p[1],1);e.hp=[78,90,105,122,140][botDifficulty];e.fire=[2.5,1.95,1.5,1.12,.86][botDifficulty];e.isBombCarrier=playerRole==='CT'&&i===2;e.role=['anchor','flanker','hunter','flanker','anchor','hunter'][i];e.target=navPoints[(i*3+Math.floor(Math.random()*4))%navPoints.length].clone();e.lastSeen.set(p[0],0,p[1]);e.strafe=i%2?1:-1;});
+ spawns.forEach((p,i)=>{const e=makeEnemy(p[0],p[1],1);e.hp=[78,90,105,122,140][botDifficulty];e.fire=[2.5,1.95,1.5,1.12,.86][botDifficulty];e.isBombCarrier=playerRole==='CT'&&i===2;if(e.isBombCarrier)e.goal=bombSite.clone();e.role=['anchor','flanker','hunter','flanker','anchor','hunter'][i];e.target=navPoints[(i*3+Math.floor(Math.random()*4))%navPoints.length].clone();e.lastSeen.set(p[0],0,p[1]);e.strafe=i%2?1:-1;});
 }
 function beginBuyPhase(){
  buyPhaseActive=true;buyPhaseRemaining=12;roundLive=false;firing=false;defusing=false;
