@@ -552,7 +552,18 @@ function chooseWaypoint(e,flank=false){
  else e.target=candidates[Math.floor(Math.random()*Math.min(5,candidates.length))].clone();
 }
 function canSeePlayer(e){const a=e.root.position.clone().add(new THREE.Vector3(0,1.55,0)),b=player.pos.clone().add(new THREE.Vector3(0,-.15,0));const dist=a.distanceTo(b);if(dist>31)return false;return !segmentBlocked(a,b);}
+let playerCampTime=0,playerSampleClock=0;
+const playerSamplePos=new THREE.Vector3();
 function updateEnemies(dt,now){
+  // Adapt to repeated camping: after detecting a stable player position, bots
+  // bias their decisions toward a flank instead of repeatedly pushing one lane.
+  playerSampleClock+=dt;
+  if(playerSampleClock>=1){
+    const sample=player.pos.distanceTo(playerSamplePos);
+    if(sample<.9)playerCampTime=Math.min(8,playerCampTime+playerSampleClock);
+    else playerCampTime=Math.max(0,playerCampTime-1.5);
+    playerSamplePos.copy(player.pos);playerSampleClock=0;
+  }
   // Continuous, swept movement: no waypoint snapping and no unvalidated position corrections.
   const radius=.34, maxStep=.10;
   function tryMove(e,dx,dz){
@@ -578,7 +589,8 @@ function updateEnemies(dt,now){
       if(sees){
         e.state=dist<9?'engage':'investigate';
         e.lastSeen.set(player.pos.x,0,player.pos.z);
-        if(dist<17 && Math.random()<.16){e.state='flank';chooseWaypoint(e,true);}
+        const antiCamp=playerCampTime>3&&dist<22;
+        if((antiCamp&&Math.random()<.48)||(dist<17&&Math.random()<.16)){e.state='flank';chooseWaypoint(e,true);}
       }else if(e.state==='engage'||e.state==='investigate'){
         e.state='search';e.target=e.lastSeen.clone();e.searchTime=3.0;
       }else if(e.state==='search'){
@@ -788,7 +800,7 @@ document.querySelector('#nextRound').addEventListener('click',()=>{
   document.querySelector('#menu').style.display='grid';document.querySelector('#scoreboard').style.display='none';return;
  }startNextRound();
 });
-document.querySelector('#trainingReset').addEventListener('click',()=>{buyPhaseActive=false;closeHub();resetPlayerForRound();spawnRoundOpponents();roundResolved=false;roundLive=true;trainingMode=true;toast('УПРАЖНЕНИЕ ПЕРЕЗАПУЩЕНО');});
+document.querySelector('#trainingReset').addEventListener('click',()=>{buyPhaseActive=false;closeHub();resetPlayerForRound();spawnRoundOpponents();roundResolved=false;roundLive=true;trainingMode=true;trainingButton.textContent='ВЫЙТИ ИЗ ТРЕНИРОВКИ';toast('УПРАЖНЕНИЕ ПЕРЕЗАПУЩЕНО');});
 document.querySelector('#start').addEventListener('click',()=>{
  initCombatAudio().then(ok=>{if(ok){tone(660,.10,'sine',.16);setTimeout(()=>tone(880,.12,'sine',.14),120);}});
  document.querySelector('#menu').style.display='none';roundNumber=1;ctScore=tScore=0;credits=800;resetPlayerForRound();spawnRoundOpponents();beginBuyPhase();updateMatchUI();
