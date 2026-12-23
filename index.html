@@ -56,7 +56,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 #scoreboard{position:fixed;inset:0;z-index:11;display:none;place-items:center;background:#050a08cc;pointer-events:auto}
 #scoreCard{width:min(520px,92vw);padding:20px;border:1px solid #b99559;border-radius:14px;background:#101a15;text-align:center}
 @media(max-width:600px){#hubCard{padding:14px}.hubTabs{gap:5px}.hubTab{padding:9px;font-size:10px}#matchBanner{top:48px;font-size:9px}}
-#hitmarker{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.7);font:700 34px Arial;color:#fff;text-shadow:0 1px 5px #000;opacity:0;pointer-events:none;z-index:20;transition:opacity .08s}#hitmarker.show{opacity:1}#damageVignette{position:fixed;inset:0;pointer-events:none;z-index:19;opacity:0;background:radial-gradient(transparent 42%,rgba(190,20,20,.62));transition:opacity .08s}#soundStatus{position:fixed;right:14px;bottom:14px;z-index:8;color:#e7d4ad;background:#07100ddd;border:1px solid #8a7047;border-radius:7px;padding:6px 9px;font:10px Arial;letter-spacing:.08em} </style>
+#flashlightStatus{position:fixed;left:14px;bottom:14px;z-index:8;color:#e7d4ad;background:#07100ddd;border:1px solid #8a7047;border-radius:7px;padding:6px 9px;font:10px Arial;letter-spacing:.08em}#hitmarker{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.7);font:700 34px Arial;color:#fff;text-shadow:0 1px 5px #000;opacity:0;pointer-events:none;z-index:20;transition:opacity .08s}#hitmarker.show{opacity:1}#damageVignette{position:fixed;inset:0;pointer-events:none;z-index:19;opacity:0;background:radial-gradient(transparent 42%,rgba(190,20,20,.62));transition:opacity .08s}#soundStatus{position:fixed;right:14px;bottom:14px;z-index:8;color:#e7d4ad;background:#07100ddd;border:1px solid #8a7047;border-radius:7px;padding:6px 9px;font:10px Arial;letter-spacing:.08em} </style>
 </head>
 <body>
 <div id="menu"><div class="card">
@@ -77,10 +77,10 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 </div></div>
 <div id="hud">
  <div id="brand" class="pill">STRIKEPOINT <span style="color:#e5b968">2.0</span></div>
- <div id="round" class="pill">NIGHTFALL · PORT DISTRICT</div><div id="enemies" class="pill" style="top:54px;left:14px">ПРОТИВНИКИ: 6</div>
+ <div id="round" class="pill">NIGHTFALL · PORT DISTRICT</div><div id="enemies" class="pill" style="top:54px;left:14px">ПРОТИВНИКИ: 8</div>
  <div id="health" class="pill">100 HP</div><div id="ammo" class="pill">30 <span style="font-size:12px;color:#b9c1b9">/ 90</span><div style="font-size:10px;color:#d9bd87">AK-STYLE RIFLE</div></div>
  <div id="hint" class="pill">WASD · ЛКМ · G/H/J ГРАНАТЫ · E C4 · R ПЕРЕЗАРЯДКА</div>
- <div id="crosshair">+</div><div id="hitmarker">×</div><div id="damageVignette"></div><div id="soundStatus">SOUND: ON</div>
+ <div id="crosshair">+</div><div id="hitmarker">×</div><div id="damageVignette"></div><div id="soundStatus">SOUND: ON</div><div id="flashlightStatus">FLASHLIGHT: ON · F</div>
 </div>
 <div id="toast"></div><div id="flashOverlay" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:18;transition:opacity .08s"></div>
 <div id="matchBanner">РАУНД 1/13 · СЧЁТ 0 : 0 · B — МАГАЗИН</div><div id="objectiveHUD" class="pill" style="top:56px;left:50%;transform:translateX(-50%);z-index:4">ЗАДАЧА: ОСТАНОВИТЬ ТЕРРОРИСТОВ</div>
@@ -116,7 +116,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
  </div>
 </div>
 
-<div id="mobile"><div id="stick"><div id="nub"></div></div><div id="lookArea"></div><button id="reloadBtn" class="mobbtn">R</button><button id="fireBtn" class="mobbtn">ОГОНЬ</button><button id="grenadeBtn" class="mobbtn" style="right:94px;bottom:8px;width:52px;height:52px">G</button><button id="useBtn" class="mobbtn" style="right:20px;bottom:8px;width:52px;height:52px">E</button></div>
+<div id="mobile"><div id="stick"><div id="nub"></div></div><div id="lookArea"></div><button id="reloadBtn" class="mobbtn">R</button><button id="fireBtn" class="mobbtn">ОГОНЬ</button><button id="grenadeBtn" class="mobbtn" style="right:94px;bottom:8px;width:52px;height:52px">G</button><button id="torchBtn" class="mobbtn" style="right:152px;bottom:8px;width:52px;height:52px">F</button><button id="useBtn" class="mobbtn" style="right:20px;bottom:8px;width:52px;height:52px">E</button></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
@@ -470,8 +470,10 @@ function floodLamp(x,z,color=0xffc77f,intensity=17){
  const arm=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,1.2),nightMetal);arm.position.set(0,4.55,-.48);g.add(arm);
  const hood=new THREE.Mesh(new THREE.BoxGeometry(.62,.18,.55),nightMetal);hood.position.set(0,4.48,-.95);g.add(hood);
  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2.1,roughness:.25}));bulb.position.set(0,4.34,-.95);g.add(bulb);
- const light=new THREE.PointLight(color,intensity,15,2);light.position.set(0,4.15,-.95);g.add(light);
- const beam=new THREE.Mesh(new THREE.ConeGeometry(2.5,4.8,16,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.035,side:THREE.DoubleSide,depthWrite:false}));beam.position.set(0,1.9,-.95);g.add(beam);
+ const light=new THREE.PointLight(color,Math.max(3,intensity*.22),12,2);light.position.set(0,4.15,-.95);g.add(light);
+ const target=new THREE.Object3D();target.position.set(0,0,-11);g.add(target);
+ const spot=new THREE.SpotLight(color,intensity*2.8,27,Math.PI/5.2,.72,2);spot.position.set(0,4.15,-.95);spot.target=target;spot.castShadow=false;g.add(spot);
+ const beam=new THREE.Mesh(new THREE.ConeGeometry(3.15,9.5,18,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));beam.position.set(0,2.1,-3.35);beam.rotation.x=-2.05;g.add(beam);
  colliders.push({minX:x-.2,maxX:x+.2,minZ:z-.2,maxZ:z+.2,minY:0,maxY:4.8});
 }
 floodLamp(-18,-12,0xffbd73,19);floodLamp(-3,-15,0xffd18a,16);floodLamp(17,-7,0xffc47a,19);
@@ -508,6 +510,11 @@ function setActiveMap(which){
 }
 // Viewmodel: rifle, hands, sleeves, details
 const viewmodel=new THREE.Group();camera.add(viewmodel);scene.add(camera);
+// Player-mounted tactical flashlight: a real forward SpotLight, not only a glowing prop.
+let flashlightOn=true;
+const playerFlashlight=new THREE.SpotLight(0xdcecff,78,30,Math.PI/7.5,.62,1.65);
+playerFlashlight.position.set(.13,-.12,-.38);playerFlashlight.castShadow=true;playerFlashlight.shadow.mapSize.set(512,512);playerFlashlight.shadow.camera.near=.5;playerFlashlight.shadow.camera.far=30;playerFlashlight.shadow.bias=-.00025;
+const playerFlashTarget=new THREE.Object3D();playerFlashTarget.position.set(.1,-.28,-18);camera.add(playerFlashTarget);playerFlashlight.target=playerFlashTarget;camera.add(playerFlashlight);
 const vm=new THREE.Group();viewmodel.add(vm);vm.position.set(.32,-.29,-.58);vm.rotation.set(-.04,-.05,0);
 const gunMetal=new THREE.MeshStandardMaterial({color:0x303a39,metalness:.78,roughness:.32});
 const gunDark=new THREE.MeshStandardMaterial({color:0x171d1c,metalness:.55,roughness:.42});
@@ -530,6 +537,9 @@ part(vm,new THREE.BoxGeometry(.025,.025,.18),gunMetal,[0,.18,-.38]);
 part(vm,new THREE.BoxGeometry(.04,.035,.12),gunDark,[0,.14,-.88]);
 // receiver details
 for(let z of [-.24,-.31,-.38])part(vm,new THREE.BoxGeometry(.17,.012,.018),gunMetal,[.087,.025,z]);
+// Compact weapon-mounted flashlight on the rifle handguard.
+const weaponLightBody=part(vm,new THREE.CylinderGeometry(.038,.038,.23,12),gunDark,[.145,.105,-.57],[Math.PI/2,0,0]);
+const weaponLightLens=part(vm,new THREE.SphereGeometry(.043,12,8),new THREE.MeshBasicMaterial({color:0xdcecff}),[.145,.105,-.695]);
 const leftArm=new THREE.Group();vm.add(leftArm);leftArm.position.set(-.12,-.14,-.35);leftArm.rotation.x=-.3;
 part(leftArm,new THREE.CylinderGeometry(.075,.095,.42,10),sleeve,[0,-.16,.06],[.35,0,0]);
 part(leftArm,new THREE.BoxGeometry(.14,.12,.16),skin,[0,-.36,-.1]);
@@ -567,9 +577,12 @@ function movePlayer(dt){
  camera.position.copy(player.pos);camera.position.y-=keys.Crouch?.42:0;camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
  return wish.lengthSq()>0;
 }
+function setFlashlight(on){flashlightOn=!!on;playerFlashlight.visible=flashlightOn;weaponLightLens.visible=flashlightOn;document.querySelector("#flashlightStatus").textContent="FLASHLIGHT: "+(flashlightOn?"ON":"OFF")+" · F";}
+function toggleFlashlight(){setFlashlight(!flashlightOn);toast(flashlightOn?"ФОНАРИК ВКЛЮЧЁН":"ФОНАРИК ВЫКЛЮЧЕН");}
+setFlashlight(true);
 function look(dx,dy){player.yaw-=dx*.0022;player.pitch-=dy*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.35,1.35)}
 document.addEventListener('keydown',e=>{
- keys[e.code]=true;if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='KeyE'&&!e.repeat&&playerRole==='CT'&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
+ keys[e.code]=true;if(e.code==='KeyF'&&!e.repeat)toggleFlashlight();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='KeyE'&&!e.repeat&&playerRole==='CT'&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
  if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=true;if(e.code==='KeyG'&&!e.repeat)throwSmokeGrenade();if(e.code==='KeyH'&&!e.repeat)throwFragGrenade();if(e.code==='KeyJ'&&!e.repeat)throwFlashGrenade();
  if(e.code==='KeyR')reload();
  if(e.code==='Escape'&&mapOpen)toggleMap(false);
@@ -583,6 +596,7 @@ document.addEventListener('mouseup',()=>firing=false);
 function reload(){const magSize=weapon==='precision'?10:weapon==='pistol'?15:30;if(reloading||ammo===magSize||reserve<=0)return;reloading=true;vm.userData.reload=0;combatSound('reload');toast('ПЕРЕЗАРЯДКА');}
 document.querySelector('#reloadBtn').addEventListener('click',reload);
 document.querySelector('#grenadeBtn').addEventListener('click',()=>{if(smokeCount>0)throwSmokeGrenade();else if(fragCount>0)throwFragGrenade();else if(flashCount>0)throwFlashGrenade();else toast('НЕТ ГРАНАТ — КУПИ В МАГАЗИНЕ');});
+document.querySelector('#torchBtn').addEventListener('click',toggleFlashlight);
 document.querySelector('#useBtn').addEventListener('pointerdown',()=>{keys.KeyE=true;if(playerRole==='CT'&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}});
 document.querySelector('#useBtn').addEventListener('pointerup',()=>{keys.KeyE=false;defusing=false;});document.querySelector('#useBtn').addEventListener('pointercancel',()=>{keys.KeyE=false;defusing=false;});
 document.querySelector('#fireBtn').addEventListener('pointerdown',()=>firing=true);
@@ -929,10 +943,10 @@ function resetPlayerForRound(){
 }
 function spawnRoundOpponents(){
  for(const e of enemies){e.alive=false;e.root.visible=false;}
- const defenderSpawns=[[-15,-13],[-9,-14],[0,-14],[9,-14],[15,-13],[0,-7]];
- const attackerSpawns=[[-15,22],[-9,23],[0,23],[9,23],[15,22],[0,16]];
+ const defenderSpawns=[[-15,-13],[-9,-14],[0,-14],[9,-14],[15,-13],[0,-7],[-5,-10],[5,-10]];
+ const attackerSpawns=[[-15,22],[-9,23],[0,23],[9,23],[15,22],[0,16],[-5,19],[5,19]];
  const spawns=playerRole==='T'?defenderSpawns:attackerSpawns;
- spawns.forEach((p,i)=>{const e=makeEnemy(p[0],p[1],playerRole==='T'?0:1);e.hp=[78,90,105,122,140][botDifficulty];e.fire=[2.5,1.95,1.5,1.12,.86][botDifficulty];e.isBombCarrier=playerRole==='CT'&&i===2;if(e.isBombCarrier)e.goal=bombSite.clone();e.role=['anchor','flanker','hunter','flanker','anchor','hunter'][i];e.target=navPoints[(i*3+Math.floor(Math.random()*4))%navPoints.length].clone();e.lastSeen.set(p[0],0,p[1]);e.strafe=i%2?1:-1;});
+ spawns.forEach((p,i)=>{const e=makeEnemy(p[0],p[1],playerRole==='T'?0:1);e.hp=[78,90,105,122,140][botDifficulty];e.fire=[2.5,1.95,1.5,1.12,.86][botDifficulty];e.isBombCarrier=playerRole==='CT'&&i===2;if(e.isBombCarrier)e.goal=bombSite.clone();e.role=['anchor','flanker','hunter','flanker','anchor','hunter','roamer','support'][i];e.target=navPoints[(i*3+Math.floor(Math.random()*4))%navPoints.length].clone();e.think=Math.random()*.18;e.strafe=Math.random()<.5?-1:1;e.lastSeen.set(p[0],0,p[1]);e.strafe=i%2?1:-1;});
 }
 function beginBuyPhase(){
  buyPhaseActive=true;buyPhaseRemaining=12;roundLive=false;firing=false;defusing=false;
