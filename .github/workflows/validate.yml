@@ -1,0 +1,51 @@
+name: STRIKEPOINT validation
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax-and-feature-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Extract and syntax-check browser game module
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
+          if not match:
+              raise SystemExit("Game module script not found")
+          Path("/tmp/strikepoint.mjs").write_text(match.group(1), encoding="utf-8")
+          required = [
+              "function beginBuyPhase()",
+              "buyPhaseActive",
+              "function updateEnemies",
+              "function updateBombObjective",
+              "function drawTacticalMap",
+              "function findPathFirstStep",
+              "function updateFootsteps",
+              "function throwSmokeGrenade",
+              "function updateSmokeClouds",
+              "pointercancel",
+              "function throwFragGrenade",
+              "function throwFlashGrenade",
+              "function updateThrownGrenades",
+              "e.blindUntil",
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing required systems: " + ", ".join(missing))
+          PY
+          node --check /tmp/strikepoint.mjs
+      - name: Verify mobile and desktop viewport support
+        run: |
+          grep -q 'meta name="viewport"' index.html
+          grep -q '@media(pointer:coarse)' index.html
