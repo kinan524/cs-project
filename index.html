@@ -11,7 +11,7 @@ canvas{display:block;width:100%;height:100%}
 #hud{position:fixed;inset:0;pointer-events:none}
 .pill{position:absolute;background:rgba(8,15,14,.78);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:8px 12px;font-size:12px;letter-spacing:.08em;text-shadow:0 1px 3px #000}
 #brand{top:14px;left:14px;font-weight:900}#round{top:14px;left:50%;transform:translateX(-50%)}#health{bottom:18px;left:18px;font-size:14px;font-weight:bold}#ammo{bottom:18px;right:18px;font-size:19px;font-weight:900;text-align:right}#hint{bottom:18px;left:50%;transform:translateX(-50%);font-size:11px;color:#ddd}
-#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;font-weight:300;color:#fff;text-shadow:0 1px 4px #000}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;font-weight:300;color:#fff;text-shadow:0 1px 4px #000}#grenadeAimHud{position:absolute;left:50%;top:calc(50% + 28px);transform:translateX(-50%);display:none;padding:6px 10px;border:1px solid #d5ad59;border-radius:6px;background:#10150fe8;color:#f5d98d;font-size:10px;letter-spacing:.08em;white-space:nowrap;text-shadow:0 1px 3px #000}
 #radarWrap{position:fixed;top:14px;right:14px;width:174px;height:174px;z-index:4;pointer-events:auto;border:1px solid rgba(229,185,104,.8);border-radius:12px;background:rgba(7,13,12,.78);box-shadow:0 8px 28px #0008;overflow:hidden;cursor:pointer}
 #radar{display:block;width:100%;height:100%}
 #radarLabel{position:absolute;left:8px;top:6px;font-size:9px;letter-spacing:.16em;color:#e5c58c;text-shadow:0 1px 3px #000;pointer-events:none}
@@ -73,14 +73,14 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 <div class="feature"><b>КАРТА</b><select id="mapSelect"><option value="NIGHTFALL">NIGHTFALL · НОЧНОЙ ПОРТ</option><option value="ITALIAN">ITALIAN QUARTER · ДЕНЬ</option></select></div>
 </div>
 <div class="sub" style="margin:8px 0 12px">НОВАЯ КАРТА: NIGHTFALL · ЗАБРОШЕННЫЙ ПОРТОВЫЙ РАЙОН</div><button id="start">НАЧАТЬ МАТЧ</button>
-<small>ПК: WASD — движение · мышь — обзор · Shift — бег · Ctrl — присесть · Space — прыжок · ЛКМ — огонь · G дым · H осколочная · J флэш · E установка/обезвреживание · R перезарядка · B магазин · M карта. Телефон: стик, свайп, кнопки гранаты и E.</small>
+<small>ПК: WASD — движение · мышь — обзор · Shift — бег · Ctrl — присесть · Space — прыжок · ЛКМ — огонь/бросок · V прицел гранаты · G дым · H осколочная · J флэш · колесо мыши — дальность броска · E C4 · R перезарядка · B магазин · M карта. Телефон: стик, свайп, кнопки гранаты и E.</small>
 </div></div>
 <div id="hud">
  <div id="brand" class="pill">STRIKEPOINT <span style="color:#e5b968">2.0</span></div>
  <div id="round" class="pill">NIGHTFALL · PORT DISTRICT</div><div id="enemies" class="pill" style="top:54px;left:14px">ПРОТИВНИКИ: 8</div>
  <div id="health" class="pill">100 HP</div><div id="ammo" class="pill">30 <span style="font-size:12px;color:#b9c1b9">/ 90</span><div style="font-size:10px;color:#d9bd87">AK-STYLE RIFLE</div></div>
  <div id="hint" class="pill">WASD · ЛКМ · G/H/J ГРАНАТЫ · E C4 · R ПЕРЕЗАРЯДКА</div>
- <div id="crosshair">+</div><div id="hitmarker">×</div><div id="damageVignette"></div><div id="soundStatus">SOUND: ON</div><div id="flashlightStatus">FLASHLIGHT: ON · F</div>
+ <div id="crosshair">+</div><div id="grenadeAimHud">ГРАНАТА · ДАЛЬНОСТЬ 9.0 · ЛКМ БРОСОК</div><div id="hitmarker">×</div><div id="damageVignette"></div><div id="soundStatus">SOUND: ON</div><div id="flashlightStatus">FLASHLIGHT: ON · F</div>
 </div>
 <div id="toast"></div><div id="flashOverlay" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:18;transition:opacity .08s"></div>
 <div id="matchBanner">РАУНД 1/13 · СЧЁТ 0 : 0 · B — МАГАЗИН</div><div id="objectiveHUD" class="pill" style="top:56px;left:50%;transform:translateX(-50%);z-index:4">ЗАДАЧА: ОСТАНОВИТЬ ТЕРРОРИСТОВ</div>
@@ -116,7 +116,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
  </div>
 </div>
 
-<div id="mobile"><div id="stick"><div id="nub"></div></div><div id="lookArea"></div><button id="reloadBtn" class="mobbtn">R</button><button id="fireBtn" class="mobbtn">ОГОНЬ</button><button id="grenadeBtn" class="mobbtn" style="right:94px;bottom:8px;width:52px;height:52px">G</button><button id="torchBtn" class="mobbtn" style="right:152px;bottom:8px;width:52px;height:52px">F</button><button id="useBtn" class="mobbtn" style="right:20px;bottom:8px;width:52px;height:52px">E</button></div>
+<div id="mobile"><div id="stick"><div id="nub"></div></div><div id="lookArea"></div><button id="reloadBtn" class="mobbtn">R</button><button id="fireBtn" class="mobbtn">ОГОНЬ</button><button id="grenadeBtn" class="mobbtn" style="right:94px;bottom:8px;width:52px;height:52px">G</button><button id="aimBtn" class="mobbtn" style="right:210px;bottom:8px;width:52px;height:52px">ARC</button><button id="torchBtn" class="mobbtn" style="right:152px;bottom:8px;width:52px;height:52px">F</button><button id="useBtn" class="mobbtn" style="right:20px;bottom:8px;width:52px;height:52px">E</button></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
@@ -464,20 +464,20 @@ box(-2.5,1.0,-13,2.2,2,.8,nightConcrete,true);
 box(3.2,1.0,0,2.0,2,.8,nightConcrete,true);
 function containerDetail(x,y,z,w){for(let xx=-w/2+.25;xx<w/2;xx+=.55)box(x+xx,y,z-.57,.045,2.1,.035,nightMetal,false);for(let xx=-w/2+.25;xx<w/2-.2;xx+=1.2)box(x+xx,.12,z-.61,.5,.12,.04,hazardMat,false);}
 containerDetail(-7,1.15,-7,4.4);containerDetail(7,1.15,-3,4.2);containerDetail(-7,1.15,5,4.1);containerDetail(7,1.15,10,4.2);
-function floodLamp(x,z,color=0xffc77f,intensity=17){
+function floodLamp(x,z,color=0xffd16a,intensity=22){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,4.8,10),nightMetal);post.position.y=2.4;post.castShadow=true;g.add(post);
  const arm=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,1.2),nightMetal);arm.position.set(0,4.55,-.48);g.add(arm);
  const hood=new THREE.Mesh(new THREE.BoxGeometry(.62,.18,.55),nightMetal);hood.position.set(0,4.48,-.95);g.add(hood);
- const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2.1,roughness:.25}));bulb.position.set(0,4.34,-.95);g.add(bulb);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2.8,roughness:.22}));bulb.position.set(0,4.34,-.95);g.add(bulb);
  const light=new THREE.PointLight(color,Math.max(3,intensity*.22),12,2);light.position.set(0,4.15,-.95);g.add(light);
  const target=new THREE.Object3D();target.position.set(0,0,-11);g.add(target);
- const spot=new THREE.SpotLight(color,intensity*2.8,27,Math.PI/5.2,.72,2);spot.position.set(0,4.15,-.95);spot.target=target;spot.castShadow=false;g.add(spot);
- const beam=new THREE.Mesh(new THREE.ConeGeometry(3.15,9.5,18,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));beam.position.set(0,2.1,-3.35);beam.rotation.x=-2.05;g.add(beam);
+ const spot=new THREE.SpotLight(color,intensity*3.25,32,Math.PI/4.8,.7,1.8);spot.position.set(0,4.15,-.95);spot.target=target;spot.castShadow=false;g.add(spot);
+ const beam=new THREE.Mesh(new THREE.ConeGeometry(3.45,10.5,18,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.055,side:THREE.DoubleSide,depthWrite:false}));beam.position.set(0,2.1,-3.35);beam.rotation.x=-2.05;g.add(beam);
  colliders.push({minX:x-.2,maxX:x+.2,minZ:z-.2,maxZ:z+.2,minY:0,maxY:4.8});
 }
-floodLamp(-18,-12,0xffbd73,19);floodLamp(-3,-15,0xffd18a,16);floodLamp(17,-7,0xffc47a,19);
-floodLamp(-17,17,0x8dbdff,15);floodLamp(3,25,0xffc77f,18);floodLamp(18,24,0x8dbdff,15);
+floodLamp(-18,-12,0xffd16a,23);floodLamp(-3,-15,0xffdf83,21);floodLamp(17,-7,0xffc85d,24);
+floodLamp(-17,17,0xffd16a,20);floodLamp(3,25,0xffdf83,23);floodLamp(18,24,0xffc85d,21);
 function wallStrip(x,y,z,w,color=0x5ca4c7){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.07,.08),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.75}));m.position.set(x,y,z);scene.add(m);}
 wallStrip(-16,4.1,-7,5);wallStrip(16,4.1,21,5,0xe39c55);
 function sitePad(x,z,label){
@@ -492,9 +492,14 @@ function sitePad(x,z,label){
 sitePad(-12,-10,'A');sitePad(12,13,'B');
 for(const x of [-10,10]){box(x,3,26,8,.35,.45,nightMetal,false);for(let z=20;z<=27;z+=2)box(x,2.2,z,.12,4,.12,nightMetal,false);}
 for(const p of [[-13,19],[13,-14],[-4,12],[5,-9]]){box(p[0],.55,p[1],1.7,1.1,1.2,woodMat,true);box(p[0],1.15,p[1],1.8,.08,1.3,hazardMat,false);}
+// Extra tactical partitions create tighter rooms, short sightlines and multiple linked lanes.
+box(-3.4,2.05,8.2,6.4,4.1,.9,nightConcrete,true);box(4.2,2.05,12.1,6.0,4.1,.9,nightConcrete,true);
+box(-4.3,2.05,-1.6,5.4,4.1,.85,nightConcrete,true);box(4.7,2.05,-6.8,5.2,4.1,.85,nightConcrete,true);
+box(-12,1.25,4.5,3.0,2.5,1.05,containerRust,true);box(12,1.25,1.0,3.0,2.5,1.05,containerBlue,true);
+box(-8,1.05,13.2,2.2,2.1,1.0,nightMetal,true);box(8,1.05,-12.1,2.2,2.1,1.0,nightMetal,true);
 parkedCar(-10,3,Math.PI/2,0x263e49);parkedCar(10,-6,0,0x4c555c);
 for(const [x,z] of [[-18,8],[18,-1],[-4,22],[5,-16]]){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,5,10),nightMetal);pipe.rotation.z=Math.PI/2;pipe.position.y=3.7;g.add(pipe);for(let dx=-2;dx<=2;dx+=2)box(x+dx,3.45,z,.18,.55,.18,hazardMat,false);}
-const nightNavPoints=[[-16,21],[-13,12],[-16,3],[-13,-10],[-8,-13],[-3,-8],[0,-14],[4,-6],[10,-12],[16,-8],[16,2],[12,9],[15,19],[5,22],[0,14],[-6,16],[-9,7],[8,4],[2,0],[-2,3]];
+const nightNavPoints=[[-16,21],[-16,14],[-16,6],[-16,-3],[-13,-10],[-8,-13],[-3,-13],[3,-13],[10,-12],[16,-8],[16,-1],[16,8],[15,19],[8,23],[0,24],[-8,23],[-12,16],[-9,8],[-1,12],[8,10],[12,5],[8,-3],[0,-4],[-8,-4],[-10,1],[0,3],[8,3]];
 // ===== END NIGHTFALL WORLD =====
 const nightWorldObjects=scene.children.filter(obj=>obj!==sun&&obj!==fill&&obj!==hemi);
 const nightColliders=colliders.map(c=>({...c}));
@@ -512,7 +517,7 @@ function setActiveMap(which){
 const viewmodel=new THREE.Group();camera.add(viewmodel);scene.add(camera);
 // Player-mounted tactical flashlight: a real forward SpotLight, not only a glowing prop.
 let flashlightOn=true;
-const playerFlashlight=new THREE.SpotLight(0xdcecff,78,30,Math.PI/7.5,.62,1.65);
+const playerFlashlight=new THREE.SpotLight(0xffd36b,112,36,Math.PI/6.8,.58,1.5);
 playerFlashlight.position.set(.13,-.12,-.38);playerFlashlight.castShadow=true;playerFlashlight.shadow.mapSize.set(512,512);playerFlashlight.shadow.camera.near=.5;playerFlashlight.shadow.camera.far=30;playerFlashlight.shadow.bias=-.00025;
 const playerFlashTarget=new THREE.Object3D();playerFlashTarget.position.set(.1,-.28,-18);camera.add(playerFlashTarget);playerFlashlight.target=playerFlashTarget;camera.add(playerFlashlight);
 const vm=new THREE.Group();viewmodel.add(vm);vm.position.set(.32,-.29,-.58);vm.rotation.set(-.04,-.05,0);
@@ -539,7 +544,7 @@ part(vm,new THREE.BoxGeometry(.04,.035,.12),gunDark,[0,.14,-.88]);
 for(let z of [-.24,-.31,-.38])part(vm,new THREE.BoxGeometry(.17,.012,.018),gunMetal,[.087,.025,z]);
 // Compact weapon-mounted flashlight on the rifle handguard.
 const weaponLightBody=part(vm,new THREE.CylinderGeometry(.038,.038,.23,12),gunDark,[.145,.105,-.57],[Math.PI/2,0,0]);
-const weaponLightLens=part(vm,new THREE.SphereGeometry(.043,12,8),new THREE.MeshBasicMaterial({color:0xdcecff}),[.145,.105,-.695]);
+const weaponLightLens=part(vm,new THREE.SphereGeometry(.043,12,8),new THREE.MeshBasicMaterial({color:0xffe08a}),[.145,.105,-.695]);
 const leftArm=new THREE.Group();vm.add(leftArm);leftArm.position.set(-.12,-.14,-.35);leftArm.rotation.x=-.3;
 part(leftArm,new THREE.CylinderGeometry(.075,.095,.42,10),sleeve,[0,-.16,.06],[.35,0,0]);
 part(leftArm,new THREE.BoxGeometry(.14,.12,.16),skin,[0,-.36,-.1]);
@@ -582,8 +587,8 @@ function toggleFlashlight(){setFlashlight(!flashlightOn);toast(flashlightOn?"Ф�
 setFlashlight(true);
 function look(dx,dy){player.yaw-=dx*.0022;player.pitch-=dy*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.35,1.35)}
 document.addEventListener('keydown',e=>{
- keys[e.code]=true;if(e.code==='KeyF'&&!e.repeat)toggleFlashlight();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='KeyE'&&!e.repeat&&playerRole==='CT'&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
- if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=true;if(e.code==='KeyG'&&!e.repeat)throwSmokeGrenade();if(e.code==='KeyH'&&!e.repeat)throwFragGrenade();if(e.code==='KeyJ'&&!e.repeat)throwFlashGrenade();
+ keys[e.code]=true;if(e.code==='KeyF'&&!e.repeat)toggleFlashlight();if(e.code==='KeyV'&&!e.repeat)toggleGrenadeAim();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='KeyE'&&!e.repeat&&playerRole==='CT'&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
+ if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=true;if(e.code==='KeyG'&&!e.repeat){if(grenadeAimMode)selectGrenade('smoke');else throwSmokeGrenade();}if(e.code==='KeyH'&&!e.repeat){if(grenadeAimMode)selectGrenade('frag');else throwFragGrenade();}if(e.code==='KeyJ'&&!e.repeat){if(grenadeAimMode)selectGrenade('flash');else throwFlashGrenade();}
  if(e.code==='KeyR')reload();
  if(e.code==='Escape'&&mapOpen)toggleMap(false);
 });
@@ -591,15 +596,17 @@ document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ControlLef
 renderer.domElement.addEventListener('click',()=>{if(!document.pointerLockElement&&document.querySelector('#menu').style.display==='none')renderer.domElement.requestPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>locked=!!document.pointerLockElement);
 document.addEventListener('mousemove',e=>{if(locked)look(e.movementX,e.movementY)});
-document.addEventListener('mousedown',e=>{if(e.button===0&&document.querySelector('#menu').style.display==='none')firing=true});
+document.addEventListener('mousedown',e=>{if(e.button===0&&document.querySelector('#menu').style.display==='none'){if(grenadeAimMode){launchGrenade(grenadeType);return;}firing=true;}});
+document.addEventListener('wheel',e=>{if(!grenadeAimMode)return;grenadePower=THREE.MathUtils.clamp(grenadePower+(e.deltaY<0?.6:-.6),6,13);refreshGrenadeAimHud();},{passive:true});
 document.addEventListener('mouseup',()=>firing=false);
 function reload(){const magSize=weapon==='precision'?10:weapon==='pistol'?15:30;if(reloading||ammo===magSize||reserve<=0)return;reloading=true;vm.userData.reload=0;combatSound('reload');toast('ПЕРЕЗАРЯДКА');}
 document.querySelector('#reloadBtn').addEventListener('click',reload);
-document.querySelector('#grenadeBtn').addEventListener('click',()=>{if(smokeCount>0)throwSmokeGrenade();else if(fragCount>0)throwFragGrenade();else if(flashCount>0)throwFlashGrenade();else toast('НЕТ ГРАНАТ — КУПИ В МАГАЗИНЕ');});
+document.querySelector('#grenadeBtn').addEventListener('click',()=>{if(grenadeAimMode){const kinds=['smoke','frag','flash'];selectGrenade(kinds[(kinds.indexOf(grenadeType)+1)%kinds.length]);}else if(smokeCount>0)throwSmokeGrenade();else if(fragCount>0)throwFragGrenade();else if(flashCount>0)throwFlashGrenade();else toast('НЕТ ГРАНАТ — КУПИ В МАГАЗИНЕ');});
+document.querySelector('#aimBtn').addEventListener('click',toggleGrenadeAim);
 document.querySelector('#torchBtn').addEventListener('click',toggleFlashlight);
 document.querySelector('#useBtn').addEventListener('pointerdown',()=>{keys.KeyE=true;if(playerRole==='CT'&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}});
 document.querySelector('#useBtn').addEventListener('pointerup',()=>{keys.KeyE=false;defusing=false;});document.querySelector('#useBtn').addEventListener('pointercancel',()=>{keys.KeyE=false;defusing=false;});
-document.querySelector('#fireBtn').addEventListener('pointerdown',()=>firing=true);
+document.querySelector('#fireBtn').addEventListener('pointerdown',()=>{if(grenadeAimMode){launchGrenade(grenadeType);return;}firing=true;});
 document.querySelector('#fireBtn').addEventListener('pointerup',()=>firing=false);document.querySelector('#fireBtn').addEventListener('pointercancel',()=>firing=false);document.querySelector('#fireBtn').addEventListener('lostpointercapture',()=>firing=false);
 let stickX=0,stickY=0;const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let stickId=null;
 stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);});
@@ -633,7 +640,7 @@ function makeEnemy(x,z,team=0){
  const stock=new THREE.Mesh(new THREE.BoxGeometry(.14,.16,.24),woodMat);stock.position.z=.2;gun.add(stock);
  const mag=new THREE.Mesh(new THREE.BoxGeometry(.1,.24,.14),darkMat);mag.position.set(0,-.16,-.18);gun.add(mag);
  const pack=new THREE.Mesh(new THREE.BoxGeometry(.38,.48,.2),enemyMats.gear);pack.position.set(0,1.2,.19);root.add(pack);
- const e={root,limbs,gun,hp:100,state:'patrol',target:navPoints[Math.floor(Math.random()*navPoints.length)].clone(),lastSeen:new THREE.Vector3(x,0,z),think:Math.random(),fire:1+Math.random(),phase:Math.random()*6,team,alive:true,strafe:Math.random()<.5?-1:1,hitFlash:0,stuckTimer:0,progressClock:0,lastMovePos:new THREE.Vector3(x,0,z),routeHistory:[],role:['anchor','flanker','hunter'][Math.floor(Math.random()*3)],alertedUntil:0};enemies.push(e);return e;
+ const e={root,limbs,gun,hp:100,state:'patrol',target:navPoints[Math.floor(Math.random()*navPoints.length)].clone(),lastSeen:new THREE.Vector3(x,0,z),think:Math.random(),fire:1+Math.random(),phase:Math.random()*6,team,alive:true,strafe:Math.random()<.5?-1:1,hitFlash:0,stuckTimer:0,progressClock:0,lastMovePos:new THREE.Vector3(x,0,z),lastFramePos:new THREE.Vector3(x,0,z),routeHistory:[],role:['anchor','flanker','hunter'][Math.floor(Math.random()*3)],alertedUntil:0};enemies.push(e);return e;
 }
 makeEnemy(-12,14,0);makeEnemy(12,-8,1);makeEnemy(-13,-5,1);
 function segmentBlocked(a,b){
@@ -671,24 +678,38 @@ function chooseWaypoint(e,flank=false){
 const smokeClouds=[];
 function canSeePlayer(e){const a=e.root.position.clone().add(new THREE.Vector3(0,1.55,0)),b=player.pos.clone().add(new THREE.Vector3(0,-.15,0));const dist=a.distanceTo(b);if(dist>31||segmentBlocked(a,b))return false;for(const c of smokeClouds){if(c.life>0&&distancePointToSegment(c.group.position,a,b)<c.radius)return false;}return true;}
 function distancePointToSegment(p,a,b){const ab=b.clone().sub(a),t=THREE.MathUtils.clamp(p.clone().sub(a).dot(ab)/Math.max(.0001,ab.lengthSq()),0,1);return p.distanceTo(a.clone().addScaledVector(ab,t));}
-function throwSmokeGrenade(){if(!roundLive||buyPhaseActive){toast('ГРАНАТЫ ДОСТУПНЫ ВО ВРЕМЯ РАУНДА');return;}if(smokeCount<=0){toast('НЕТ ДЫМОВЫХ ГРАНАТ');return;}smokeCount--;const dir=new THREE.Vector3();camera.getWorldDirection(dir);const pos=player.pos.clone().addScaledVector(dir,5);pos.y=.12;const group=new THREE.Group();group.position.copy(pos);scene.add(group);const mat=new THREE.MeshStandardMaterial({color:0xb8c3c0,transparent:true,opacity:.18,roughness:1,depthWrite:false});for(let i=0;i<9;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.9+Math.random()*.55,10,8),mat);puff.position.set((Math.random()-.5)*3.1,.5+Math.random()*1.5,(Math.random()-.5)*3.1);group.add(puff);}smokeClouds.push({group,mat,life:9,radius:3.4});updateMatchUI();toast('ДЫМОВАЯ ГРАНАТА — 9 СЕКУНД');}
+function createSmokeCloud(pos){const group=new THREE.Group();group.position.copy(pos);group.position.y=.12;scene.add(group);const mat=new THREE.MeshStandardMaterial({color:0xb8c3c0,transparent:true,opacity:.2,roughness:1,depthWrite:false});for(let i=0;i<13;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.95+Math.random()*.65,10,8),mat);puff.position.set((Math.random()-.5)*3.8,.45+Math.random()*1.8,(Math.random()-.5)*3.8);group.add(puff);}smokeClouds.push({group,mat,life:14,radius:4.1});}
+function throwSmokeGrenade(){launchGrenade("smoke");}
 
 const thrownGrenades=[];
-function launchGrenade(kind){
- if(!roundLive||buyPhaseActive){toast('ГРАНАТЫ ДОСТУПНЫ ВО ВРЕМЯ РАУНДА');return;}
- if(kind==='frag'&&fragCount<=0){toast('НЕТ ОСКОЛОЧНЫХ ГРАНАТ');return;}
- if(kind==='flash'&&flashCount<=0){toast('НЕТ СВЕТОШУМОВЫХ ГРАНАТ');return;}
- if(kind==='frag')fragCount--;else flashCount--;
+let grenadeAimMode=false,grenadeType="smoke",grenadePower=9.0;
+const grenadeAimHud=document.querySelector("#grenadeAimHud");
+const grenadeAimGroup=new THREE.Group();scene.add(grenadeAimGroup);
+const grenadeAimMarkers=[];const grenadeAimGeo=new THREE.SphereGeometry(.055,8,6);const grenadeAimMat=new THREE.MeshBasicMaterial({color:0xffd36b});
+for(let i=0;i<22;i++){const dot=new THREE.Mesh(grenadeAimGeo,grenadeAimMat);grenadeAimGroup.add(dot);grenadeAimMarkers.push(dot);}
+function grenadeLabel(kind){return kind==="smoke"?"ДЫМ":kind==="frag"?"ОСКОЛОЧНАЯ":"ФЛЭШ";}
+function refreshGrenadeAimHud(){grenadeAimHud.style.display=grenadeAimMode?"block":"none";grenadeAimHud.textContent="ПРИЦЕЛ: "+grenadeLabel(grenadeType)+" · ДАЛЬНОСТЬ "+grenadePower.toFixed(1)+" · ЛКМ БРОСОК";grenadeAimGroup.visible=grenadeAimMode;}
+function selectGrenade(kind){grenadeType=kind;refreshGrenadeAimHud();toast("ВЫБРАНА: "+grenadeLabel(kind));}
+function toggleGrenadeAim(){grenadeAimMode=!grenadeAimMode;refreshGrenadeAimHud();toast(grenadeAimMode?"ПРИЦЕЛ ГРАНАТЫ · КОЛЕСО МЫШИ — ДАЛЬНОСТЬ":"ПРИЦЕЛ ГРАНАТЫ ВЫКЛЮЧЕН");}
+function updateGrenadeAimPreview(){if(!grenadeAimMode)return;const dir=new THREE.Vector3();camera.getWorldDirection(dir);const p=camera.position.clone().addScaledVector(dir,.65);const v=dir.multiplyScalar(grenadePower).add(new THREE.Vector3(0,grenadePower*.48,0));let active=true;for(let i=0;i<grenadeAimMarkers.length;i++){const t=(i+1)*.105;const q=p.clone().addScaledVector(v,t);q.y-=4.9*t*t;if(active&&collides(q.x,q.z))active=false;if(q.y<.18)active=false;const dot=grenadeAimMarkers[i];dot.visible=active;dot.position.copy(q);}}
+function launchGrenade(kind,power=grenadePower){
+ if(!roundLive||buyPhaseActive){toast("ГРАНАТЫ ДОСТУПНЫ ВО ВРЕМЯ РАУНДА");return;}
+ if(kind==="smoke"&&smokeCount<=0){toast("НЕТ ДЫМОВЫХ ГРАНАТ");return;}
+ if(kind==="frag"&&fragCount<=0){toast("НЕТ ОСКОЛОЧНЫХ ГРАНАТ");return;}
+ if(kind==="flash"&&flashCount<=0){toast("НЕТ СВЕТОШУМОВЫХ ГРАНАТ");return;}
+ if(kind==="smoke")smokeCount--;else if(kind==="frag")fragCount--;else flashCount--;
  const dir=new THREE.Vector3();camera.getWorldDirection(dir);
- const mesh=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),new THREE.MeshStandardMaterial({color:kind==='frag'?0x343b37:0xc9c9b8,metalness:.45,roughness:.55}));
- mesh.position.copy(player.pos).addScaledVector(dir,.55);scene.add(mesh);
- thrownGrenades.push({kind,mesh,velocity:dir.multiplyScalar(6.5).add(new THREE.Vector3(0,4.2,0)),fuse:kind==='frag'?1.35:1.05});
- updateMatchUI();toast(kind==='frag'?'ОСКОЛОЧНАЯ ГРАНАТА':'СВЕТОШУМОВАЯ ГРАНАТА');
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),new THREE.MeshStandardMaterial({color:kind==="frag"?0x343b37:kind==="smoke"?0x6e7774:0xc9c9b8,metalness:.45,roughness:.55}));
+ mesh.position.copy(camera.position).addScaledVector(dir,.55);scene.add(mesh);
+ const velocity=dir.multiplyScalar(power);velocity.y+=power*.48;
+ thrownGrenades.push({kind,mesh,velocity,fuse:kind==="frag"?2.35:kind==="flash"?1.55:2.0});
+ updateMatchUI();toast("БРОСОК: "+grenadeLabel(kind));
 }
 function throwFragGrenade(){launchGrenade('frag');}
 function throwFlashGrenade(){launchGrenade('flash');}
 function detonateGrenade(g){
  const p=g.mesh.position.clone();scene.remove(g.mesh);g.mesh.geometry.dispose();g.mesh.material.dispose();
+ if(g.kind==="smoke"){createSmokeCloud(p);updateMatchUI();toast("ДЫМОВАЯ ЗАВЕСА · 14 СЕКУНД");return;}
  if(g.kind==='frag'){
   const fx=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0xffa45b,transparent:true,opacity:.48,wireframe:true}));
   fx.position.copy(p);fx.scale.setScalar(.2);scene.add(fx);setTimeout(()=>{scene.remove(fx);fx.geometry.dispose();fx.material.dispose();},240);
@@ -710,7 +731,7 @@ function updateThrownGrenades(dt){
  }
 }
 
-function updateSmokeClouds(dt){for(let i=smokeClouds.length-1;i>=0;i--){const c=smokeClouds[i];c.life-=dt;c.mat.opacity=.18*Math.min(1,c.life/1.5);c.group.scale.setScalar(1+Math.sin((9-c.life)*2)*.025);if(c.life<=0){scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});c.mat.dispose();smokeClouds.splice(i,1);}}}
+function updateSmokeClouds(dt){for(let i=smokeClouds.length-1;i>=0;i--){const c=smokeClouds[i];c.life-=dt;c.mat.opacity=.2*Math.min(1,c.life/2.2);c.group.scale.setScalar(1+Math.sin((14-c.life)*1.25)*.035);if(c.life<=0){scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});c.mat.dispose();smokeClouds.splice(i,1);}}}
 let playerCampTime=0,playerSampleClock=0;
 const playerSamplePos=new THREE.Vector3();
 function updateEnemies(dt,now){
@@ -740,6 +761,8 @@ function updateEnemies(dt,now){
   for(const e of enemies){
     if(!e.alive)continue;
     const pos=e.root.position;
+    if(e.lastFramePos&&pos.distanceTo(e.lastFramePos)>.28){pos.copy(e.lastFramePos);e.state="search";e.searchTime=1.1;e.stuckTimer=0;}
+    if(!e.lastFramePos)e.lastFramePos=pos.clone();
     const toPlayer=new THREE.Vector3(player.pos.x-pos.x,0,player.pos.z-pos.z);
     const dist=toPlayer.length(), sees=now<(e.blindUntil||0)?false:canSeePlayer(e);
     e.think-=dt;
@@ -836,6 +859,7 @@ function updateEnemies(dt,now){
       l.pivot.rotation.x=l.kind==='arm'?-.58-swing*.32:swing;
     }
     e.gun.rotation.x=sees?-.025+Math.sin(now*.004+e.phase)*.008:Math.sin(e.phase)*.018;
+    e.lastFramePos.copy(pos);
     if(sees&&dist<22){
       e.fire-=dt;
       if(e.fire<=0){
@@ -942,7 +966,8 @@ function resetPlayerForRound(){
  document.querySelector('#ammo').innerHTML=`${ammo} <span style="font-size:12px;color:#b9c1b9">/ ${reserve}</span><div style="font-size:10px;color:#d9bd87">${weapon.toUpperCase()}</div>`;
 }
 function spawnRoundOpponents(){
- for(const e of enemies){e.alive=false;e.root.visible=false;}
+ for(const e of enemies){e.alive=false;e.root.visible=false;scene.remove(e.root);}
+ enemies.length=0;
  const defenderSpawns=[[-15,-13],[-9,-14],[0,-14],[9,-14],[15,-13],[0,-7],[-5,-10],[5,-10]];
  const attackerSpawns=[[-15,22],[-9,23],[0,23],[9,23],[15,22],[0,16],[-5,19],[5,19]];
  const spawns=playerRole==='T'?defenderSpawns:attackerSpawns;
@@ -1049,6 +1074,9 @@ function createPlantedBomb(){
  const screen=new THREE.Mesh(new THREE.BoxGeometry(.18,.08,.025),new THREE.MeshBasicMaterial({color:0xff3322}));screen.position.set(0,.24,-.08);g.add(screen);
  const blink=new THREE.PointLight(0xff3322,1.8,4);blink.position.y=.45;g.add(blink);bombVisual=g;
 }
+const bombExplosionEffects=[];
+function spawnBombExplosion(position){const group=new THREE.Group();group.position.copy(position);group.position.y=.25;scene.add(group);const flash=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),new THREE.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:.95,depthWrite:false}));group.add(flash);const core=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xff762e,transparent:true,opacity:.8,depthWrite:false}));group.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.09,8,36),new THREE.MeshBasicMaterial({color:0xffc15a,transparent:true,opacity:.9,depthWrite:false}));ring.rotation.x=Math.PI/2;group.add(ring);const light=new THREE.PointLight(0xff8a38,95,34,2);light.position.y=1.4;group.add(light);const debris=[];for(let i=0;i<14;i++){const mesh=new THREE.Mesh(new THREE.SphereGeometry(.09+Math.random()*.08,7,6),new THREE.MeshStandardMaterial({color:i%2?0x383c3d:0x9b5431,metalness:.35,roughness:.65}));mesh.position.set(0,.35,0);group.add(mesh);const a=Math.random()*Math.PI*2;debris.push({mesh,v:new THREE.Vector3(Math.cos(a)*(2+Math.random()*5),3+Math.random()*7,Math.sin(a)*(2+Math.random()*5))});}bombExplosionEffects.push({group,flash,core,ring,light,debris,life:2.4});}
+function updateBombExplosion(dt){for(let i=bombExplosionEffects.length-1;i>=0;i--){const fx=bombExplosionEffects[i];fx.life-=dt;const t=1-Math.max(0,fx.life)/2.4;fx.flash.scale.setScalar(.5+t*9);fx.core.scale.setScalar(.35+t*4.4);fx.ring.scale.setScalar(.6+t*7);fx.flash.material.opacity=Math.max(0,1-t*2.7);fx.core.material.opacity=Math.max(0,.85-t);fx.ring.material.opacity=Math.max(0,1-t);fx.light.intensity=95*Math.max(0,1-t*1.6);for(const d of fx.debris){d.v.y-=12*dt;d.mesh.position.addScaledVector(d.v,dt);d.mesh.rotation.x+=dt*8;d.mesh.rotation.z+=dt*6;}if(fx.life<=0){scene.remove(fx.group);fx.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});bombExplosionEffects.splice(i,1);}}}
 function updateBombObjective(dt){
  if(!roundLive||trainingMode||roundResolved)return;
  if(bombState==='carried'){
@@ -1067,14 +1095,14 @@ function updateBombObjective(dt){
   bombClock=Math.max(0,bombClock-dt);
   if(playerRole==='CT'&&defusing&&player.pos.distanceTo(bombSite)<3.8){defuseClock+=dt;if(defuseClock>=3.2){bombState='defused';if(bombVisual){scene.remove(bombVisual);bombVisual=null;}resolveRound(true,'Бомба обезврежена');}}
   else if(defusing)defusing=false;
-  if(bombClock<=0)resolveRound(playerRole==='T','Бомба взорвалась');
+  if(bombClock<=0){spawnBombExplosion(bombSite);resolveRound(playerRole==='T','Бомба взорвалась');}
  }
  updateObjectiveHUD();
 }
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033),now=performance.now();
  if(buyPhaseActive){buyPhaseRemaining=Math.max(0,buyPhaseRemaining-dt);document.querySelector('#matchBanner').textContent=`РАУНД ${roundNumber}/13 · ФАЗА ЗАКУПКИ · ${Math.ceil(buyPhaseRemaining)}с · ${credits}`;if(buyPhaseRemaining<=0){buyPhaseActive=false;roundLive=true;closeHub();toast('РАУНД НАЧАЛСЯ — УДАЧИ');updateMatchUI();}}
- const moving=movePlayer(dt);if(roundLive)updateEnemies(dt,now);updateSmokeClouds(dt);updateThrownGrenades(dt);updateBombObjective(dt);updateTacticalMaps();
+ const moving=movePlayer(dt);if(roundLive)updateEnemies(dt,now);updateSmokeClouds(dt);updateThrownGrenades(dt);updateBombObjective(dt);updateBombExplosion(dt);updateGrenadeAimPreview();updateTacticalMaps();
  if(roundLive&&!trainingMode&&!roundResolved&&enemies.filter(e=>e.alive).length===0)resolveRound(true,'Все противники устранены');document.querySelector('#enemies').textContent='ПРОТИВНИКИ: '+enemies.filter(e=>e.alive).length;
  if(firing&&now-shotAt>105)shoot(now);
  if(reloading){vm.userData.reload=(vm.userData.reload||0)+dt;if(vm.userData.reload>1.45){const magSize=weapon==='precision'?10:weapon==='pistol'?15:30;const n=Math.min(magSize-ammo,reserve);ammo+=n;reserve-=n;reloading=false;vm.userData.reload=0;document.querySelector('#ammo').innerHTML=`${ammo} <span style="font-size:12px;color:#b9c1b9">/ ${reserve}</span><div style="font-size:10px;color:#d9bd87">${weapon.toUpperCase()}</div>`}}
