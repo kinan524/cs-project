@@ -684,7 +684,7 @@ function throwSmokeGrenade(){launchGrenade("smoke");}
 const thrownGrenades=[];
 let grenadeAimMode=false,grenadeType="smoke",grenadePower=9.0;
 const grenadeAimHud=document.querySelector("#grenadeAimHud");
-const grenadeAimGroup=new THREE.Group();scene.add(grenadeAimGroup);
+const grenadeAimGroup=new THREE.Group();scene.add(grenadeAimGroup);grenadeAimGroup.visible=false;
 const grenadeAimMarkers=[];const grenadeAimGeo=new THREE.SphereGeometry(.055,8,6);const grenadeAimMat=new THREE.MeshBasicMaterial({color:0xffd36b});
 for(let i=0;i<22;i++){const dot=new THREE.Mesh(grenadeAimGeo,grenadeAimMat);grenadeAimGroup.add(dot);grenadeAimMarkers.push(dot);}
 function grenadeLabel(kind){return kind==="smoke"?"ДЫМ":kind==="frag"?"ОСКОЛОЧНАЯ":"ФЛЭШ";}
