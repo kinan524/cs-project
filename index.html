@@ -1008,8 +1008,8 @@ function spawnRoundOpponents(){
 function beginBuyPhase(){
  buyPhaseActive=true;buyPhaseRemaining=12;roundLive=false;firing=false;defusing=false;
  for(const k in keys)keys[k]=false;stickX=0;stickY=0;
- document.querySelector('#gameHub').style.display='grid';setPane('buy');updateMatchUI();
- toast('ФАЗА ЗАКУПКИ — 12 СЕКУНД');
+ document.querySelector('#gameHub').style.display='none';updateMatchUI();
+ toast('ФАЗА ЗАКУПКИ — НАЖМИ B ДЛЯ МАГАЗИНА · 12 СЕКУНД');
 }
 function startNextRound(){
  roundNumber++;roundResolved=false;roundLive=false;
