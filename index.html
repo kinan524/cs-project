@@ -622,7 +622,7 @@ document.addEventListener('keydown',e=>{
  keys[e.code]=true;if(e.code==='KeyF'&&!e.repeat)toggleFlashlight();if(e.code==='KeyV'&&!e.repeat)toggleGrenadeAim();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='KeyE'&&!e.repeat&&playerRole==='CT'&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
  if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=true;if(e.code==='KeyG'&&!e.repeat){if(grenadeAimMode)selectGrenade('smoke');else throwSmokeGrenade();}if(e.code==='KeyH'&&!e.repeat){if(grenadeAimMode)selectGrenade('frag');else throwFragGrenade();}if(e.code==='KeyJ'&&!e.repeat){if(grenadeAimMode)selectGrenade('flash');else throwFlashGrenade();}
  if(e.code==='KeyR')reload();
- if(e.code==='Escape'&&mapOpen)toggleMap(false);
+ if(e.code==='Escape'&&mapOpen)toggleMap(false);if(e.code==='Escape'&&document.querySelector('#gameHub').style.display==='grid')closeHub();
 });
 document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=false;if(e.code==='KeyE')defusing=false;});
 renderer.domElement.addEventListener('click',()=>{if(!document.pointerLockElement&&document.querySelector('#menu').style.display==='none')renderer.domElement.requestPointerLock?.()});
