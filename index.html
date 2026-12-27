@@ -120,6 +120,7 @@ button{border:0;border-radius:10px;background:linear-gradient(100deg,#d9aa5d,#f0
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
+
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb0b0);
 scene.fog = new THREE.Fog(0x9bb0b0, 24, 92);
@@ -131,7 +132,18 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.18;
+renderer.physicallyCorrectLights=true;
 document.body.appendChild(renderer.domElement);
+// Build a compact studio cubemap at runtime: no external HDR download is required.
+const envScene=new THREE.Scene();envScene.background=new THREE.Color(0x171e29);
+const envRoom=new THREE.Mesh(new THREE.BoxGeometry(32,32,32),new THREE.MeshBasicMaterial({color:0x343b47,side:THREE.BackSide}));envScene.add(envRoom);
+function envPanel(color,x,y,z,sx,sy){const p=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));p.position.set(x,y,z);envScene.add(p);}
+envPanel(0xffffff,0,9,-7,12,5);envPanel(0xffd49a,-9,2,0,4,10);envPanel(0x8db7e8,9,1,1,4,9);envPanel(0xffffff,0,-8,2,10,3);
+const envTarget=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+const envCamera=new THREE.CubeCamera(.1,80,envTarget);envCamera.update(renderer,envScene);
+const pmremGenerator=new THREE.PMREMGenerator(renderer);pmremGenerator.compileCubemapShader();
+scene.environment=pmremGenerator.fromCubemap(envTarget.texture).texture;scene.environmentIntensity=.82;
+envTarget.dispose();pmremGenerator.dispose();envRoom.geometry.dispose();envRoom.material.dispose();
 
 const hemi=new THREE.HemisphereLight(0xcfe3e5,0x51402c,2.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe0ad,3.0);sun.position.set(-18,28,12);sun.castShadow=true;
@@ -223,8 +235,23 @@ const cobbleTex=canvasTexture((ctx,w,h)=>{
    }
  }
 },512,512,5);
-ground.material=new THREE.MeshStandardMaterial({map:cobbleTex,roughness:1});
-ground.material.needsUpdate=true;
+ground.material=new THREE.MeshStandardMaterial({map:cobbleTex,roughness:.96});ground.material.needsUpdate=true;
+// Generate tangent-space normal and roughness maps from the procedural albedo textures.
+function buildSurfaceMaps(baseTexture,strength=2.4){
+ const src=baseTexture.image,w=src.width,h=src.height,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0,w,h);const pixels=ctx.getImageData(0,0,w,h).data;
+ const nc=document.createElement('canvas'),rc=document.createElement('canvas');nc.width=rc.width=w;nc.height=rc.height=h;
+ const nx=nc.getContext('2d'),rx=rc.getContext('2d'),nd=nx.createImageData(w,h),rd=rx.createImageData(w,h);
+ const heightAt=(x,y)=>{x=(x+w)%w;y=(y+h)%h;const i=(y*w+x)*4;return (pixels[i]*.299+pixels[i+1]*.587+pixels[i+2]*.114)/255;};
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,dx=(heightAt(x+1,y)-heightAt(x-1,y))*strength,dy=(heightAt(x,y+1)-heightAt(x,y-1))*strength;let ax=-dx,ay=-dy,az=1,len=Math.hypot(ax,ay,az);ax/=len;ay/=len;az/=len;nd.data[i]=(ax*.5+.5)*255;nd.data[i+1]=(ay*.5+.5)*255;nd.data[i+2]=(az*.5+.5)*255;nd.data[i+3]=255;const rough=Math.max(110,Math.min(250,220-(heightAt(x,y)-.5)*34));rd.data[i]=rd.data[i+1]=rd.data[i+2]=rough;rd.data[i+3]=255;}
+ nx.putImageData(nd,0,0);rx.putImageData(rd,0,0);const normalMap=new THREE.CanvasTexture(nc),roughnessMap=new THREE.CanvasTexture(rc);
+ for(const t of [normalMap,roughnessMap]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.copy(baseTexture.repeat);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.colorSpace=THREE.NoColorSpace;}
+ return {normalMap,roughnessMap};
+}
+const plasterPBR=buildSurfaceMaps(plasterTex,2.1),stonePBR=buildSurfaceMaps(stoneTex,3),woodPBR=buildSurfaceMaps(woodTex,2.7),cobblePBR=buildSurfaceMaps(cobbleTex,3.6);
+Object.assign(wallMat,plasterPBR);Object.assign(stoneMat,stonePBR);Object.assign(woodMat,woodPBR);
+ground.material.normalMap=cobblePBR.normalMap;ground.material.roughnessMap=cobblePBR.roughnessMap;
+wallMat.needsUpdate=stoneMat.needsUpdate=woodMat.needsUpdate=ground.material.needsUpdate=true;
 
 // Architectural detail helpers: layered plaster facades, stone plinths, cornices,
 // shutters, recessed windows, balconies, drain pipes and roof tile silhouettes.
@@ -440,13 +467,18 @@ scene.fog=new THREE.Fog(0x07111f,30,82);
 hemi.color.setHex(0x273b58);hemi.groundColor.setHex(0x080d18);hemi.intensity=.48;
 sun.color.setHex(0x8299c4);sun.intensity=.24;sun.position.set(-16,24,8);sun.castShadow=false;
 fill.color.setHex(0x41658e);fill.intensity=.28;renderer.toneMappingExposure=1.28;
-const nightConcrete=new THREE.MeshStandardMaterial({color:0x343d46,map:stoneTex,roughness:.98});
-const nightMetal=new THREE.MeshStandardMaterial({color:0x293640,metalness:.62,roughness:.58});
-const containerBlue=new THREE.MeshStandardMaterial({color:0x294b5d,metalness:.35,roughness:.72});
-const containerRust=new THREE.MeshStandardMaterial({color:0x694333,metalness:.28,roughness:.8});
+const nightConcrete=new THREE.MeshStandardMaterial({color:0x343d46,map:stoneTex,normalMap:stonePBR.normalMap,roughnessMap:stonePBR.roughnessMap,roughness:.98});
+const nightMetal=new THREE.MeshStandardMaterial({color:0x293640,metalness:.72,roughness:.42,roughnessMap:stonePBR.roughnessMap});
+const containerBlue=new THREE.MeshStandardMaterial({color:0x294b5d,metalness:.48,roughness:.58,roughnessMap:stonePBR.roughnessMap});
+const containerRust=new THREE.MeshStandardMaterial({color:0x694333,metalness:.4,roughness:.64,roughnessMap:stonePBR.roughnessMap});
 const hazardMat=new THREE.MeshStandardMaterial({color:0xd5a64e,roughness:.72});
 const nightGround=new THREE.Mesh(new THREE.PlaneGeometry(110,110),new THREE.MeshStandardMaterial({color:0x242d36,map:cobbleTex,roughness:1}));
 nightGround.rotation.x=-Math.PI/2;nightGround.position.y=-.025;nightGround.receiveShadow=true;scene.add(nightGround);
+nightGround.material.normalMap=cobblePBR.normalMap;nightGround.material.roughnessMap=cobblePBR.roughnessMap;nightGround.material.needsUpdate=true;
+// Rain puddles use clearcoat and the PMREM environment for glossy lamp reflections.
+const wetSurface=new THREE.MeshPhysicalMaterial({color:0x52616a,metalness:.32,roughness:.13,clearcoat:.92,clearcoatRoughness:.08,envMapIntensity:1.55,transparent:true,opacity:.88});
+function addPuddle(x,z,sx,sz,rotation=0){const m=new THREE.Mesh(new THREE.CircleGeometry(1,40),wetSurface);m.rotation.x=-Math.PI/2;m.rotation.z=rotation;m.position.set(x,-.006,z);m.scale.set(sx,sz,1);m.receiveShadow=true;scene.add(m);}
+addPuddle(-14,-14,2.8,1.05,.25);addPuddle(3,-11,2.1,.72,-.3);addPuddle(13,7,2.6,.9,.45);addPuddle(-4,18,1.8,.7,-.2);addPuddle(16,21,2.3,.8,.15);
 box(0,3,-18,42,6,1.2,nightConcrete,true);box(0,3,29,42,6,1.2,nightConcrete,true);
 box(-21,3,5,1.2,6,46,nightConcrete,true);box(21,3,5,1.2,6,46,nightConcrete,true);
 box(-16,3,-7,8,6,.8,nightConcrete,true);box(-19,3,-1,.8,6,12,nightConcrete,true);
@@ -590,7 +622,7 @@ document.addEventListener('keydown',e=>{
  keys[e.code]=true;if(e.code==='KeyF'&&!e.repeat)toggleFlashlight();if(e.code==='KeyV'&&!e.repeat)toggleGrenadeAim();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='KeyE'&&!e.repeat&&playerRole==='CT'&&bombState==='planted'&&player.pos.distanceTo(bombSite)<3.8){defusing=true;toast('ОБЕЗВРЕЖИВАНИЕ НАЧАТО');}
  if(e.code==='Space'&&player.onGround){player.vel.y=6.2;player.onGround=false}if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=true;if(e.code==='KeyG'&&!e.repeat){if(grenadeAimMode)selectGrenade('smoke');else throwSmokeGrenade();}if(e.code==='KeyH'&&!e.repeat){if(grenadeAimMode)selectGrenade('frag');else throwFragGrenade();}if(e.code==='KeyJ'&&!e.repeat){if(grenadeAimMode)selectGrenade('flash');else throwFlashGrenade();}
  if(e.code==='KeyR')reload();
- if(e.code==='Escape'&&mapOpen)toggleMap(false);
+ if(e.code==='Escape'&&mapOpen)toggleMap(false);if(e.code==='Escape'&&document.querySelector('#gameHub').style.display==='grid')closeHub();
 });
 document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ControlLeft'||e.code==='ControlRight')keys.Crouch=false;if(e.code==='KeyE')defusing=false;});
 renderer.domElement.addEventListener('click',()=>{if(!document.pointerLockElement&&document.querySelector('#menu').style.display==='none')renderer.domElement.requestPointerLock?.()});
@@ -945,7 +977,7 @@ document.addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat){e.prevent
 document.querySelector('#saveNick').addEventListener('click',()=>{profile.nickname=(document.querySelector('#nicknameInput').value.trim()||'OPERATIVE').slice(0,18);saveProfile();updateMatchUI();toast('ПРОФИЛЬ СОХРАНЁН');});
 document.querySelector('#applySettings').addEventListener('click',()=>{
  botDifficulty=Number(document.querySelector('#difficultySelect').value);const q=document.querySelector('#qualitySelect').value;
- const ratios={Low:.85,Medium:1.15,High:1.5,Ultra:1.8};renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.1:ratios[q]));renderer.shadowMap.enabled=q!=='Low';sun.castShadow=q!=='Low';sun.shadow.mapSize.set(q==='Ultra'?2048:q==='High'?1536:1024,q==='Ultra'?2048:q==='High'?1536:1024);renderer.setSize(innerWidth,innerHeight);
+ const ratios={Low:.8,Medium:1.0,High:1.25,Ultra:1.5};renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.05:2.0,ratios[q]));renderer.shadowMap.enabled=q!=='Low';sun.castShadow=q!=='Low';const shadowSize=q==='Ultra'?2048:q==='High'?1536:q==='Medium'?1024:512;sun.shadow.mapSize.set(shadowSize,shadowSize);scene.environmentIntensity=q==='Ultra'?1:q==='High'?.9:q==='Medium'?.78:.55;renderer.toneMappingExposure=activeMapName==='NIGHTFALL'?1.28:1.18;renderer.setSize(innerWidth,innerHeight);
  const ch=document.querySelector('#crosshair');ch.style.color=document.querySelector('#crossColor').value;ch.style.fontSize=document.querySelector('#crossSize').value+'px';
  document.querySelector('#mobile').style.opacity=Number(document.querySelector('#mobileOpacity').value)/100;profile.volume=Number(document.querySelector('#volumeRange').value);saveProfile();toast('НАСТРОЙКИ ПРИМЕНЕНЫ');
 });
@@ -976,8 +1008,8 @@ function spawnRoundOpponents(){
 function beginBuyPhase(){
  buyPhaseActive=true;buyPhaseRemaining=12;roundLive=false;firing=false;defusing=false;
  for(const k in keys)keys[k]=false;stickX=0;stickY=0;
- document.querySelector('#gameHub').style.display='grid';setPane('buy');updateMatchUI();
- toast('ФАЗА ЗАКУПКИ — 12 СЕКУНД');
+ document.querySelector('#gameHub').style.display='none';updateMatchUI();
+ toast('ФАЗА ЗАКУПКИ — НАЖМИ B ДЛЯ МАГАЗИНА · 12 СЕКУНД');
 }
 function startNextRound(){
  roundNumber++;roundResolved=false;roundLive=false;
@@ -1117,7 +1149,7 @@ function animate(){
  renderer.render(scene,camera);
 }
 window.addEventListener('blur',()=>{firing=false;for(const k in keys)keys[k]=false});
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.35:1.8));renderer.setSize(innerWidth,innerHeight)});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const q=document.querySelector('#qualitySelect')?.value||'Medium',ratios={Low:.8,Medium:1,High:1.25,Ultra:1.5};renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.05:2,ratios[q]));renderer.setSize(innerWidth,innerHeight)});
 // Start handler is provided by STRIKEPOINT 5.0 competitive runtime.
 animate();
 </script>
